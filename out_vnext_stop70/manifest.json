@@ -1,0 +1,11 @@
+{
+  "schema": 3,
+  "runner_version": 3,
+  "config_sha256": "ddbd26a56694f8c4513d3c13b7c604ba8e410e3590904818f9c7d26219215fce",
+  "source_commit": null,
+  "source_dirty": null,
+  "source_tree_sha256": "43a10895837abe1e384338719687082820545135907c4d5ddedbfc94d0d63eff",
+  "research_tree_sha256": "ec93163835a6fc2427fb44df5b74d8efc15d8360456972c14a87150c15996491",
+  "chunk_tasks": 32,
+  "max_tasks": null
+}

@@ -14,7 +14,7 @@ from arbacc.accelerators.direct import _partials
 class EulerAlternating(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'section 15.2 (Euler alternating-series transformation)', 'relation': 'literature_family', 'implementation_note': 'Alternating-series Euler transformation; restricted regularity assumptions.'}
+    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'section 15.2; see also NIST DLMF 3.9.3 (Euler alternating-series transformation)', 'relation': 'literature_family', 'implementation_note': 'Alternating-series Euler transformation; restricted regularity assumptions.'}
     name = display_name = 'euler_alternating'
     PARAM_SPEC = {'order': {'type': 'int', 'default': 8, 'min': 0, 'short': 'k'}}
 

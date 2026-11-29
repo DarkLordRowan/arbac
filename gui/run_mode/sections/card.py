@@ -302,6 +302,7 @@ class NodeCard(QGroupBox):
         cached = self._params_by_type.get(new_type)
         if cached is not None:
             self._params_editor.from_dict(cached)
+        self._update_label()  # RUMP_GUI_RAW_PREVIEW_FIX_V3: keep subtitle in sync
         self.changed.emit()
 
 

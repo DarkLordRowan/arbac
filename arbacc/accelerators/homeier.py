@@ -1,17 +1,21 @@
 """Homeier F, H and pJ transformations, all arithmetic in the selected backend.
 
-Primary source: https://arxiv.org/pdf/math/0005209, Eqs. (98), (107), (148),
-(155). Independent tests use divided differences, annihilating polynomials,
+Primary source: https://arxiv.org/pdf/math/0005209, Eqs. (140), (155), (94), (105)-(108). Independent tests use divided differences, annihilating polynomials,
 and the original generalized-difference J scheme, respectively.
 """
 from arbacc.core.registry import register
 from arbacc.accelerators.direct import Levin,_partials
 
 
-class _Homeier(Levin):
+from ._homeier_inputs import HomeierInputs
+from arbacc.core.numeric_expression import numeric_expression
+from arbacc.core.user_numeric import NumericInput,input_specs
+
+class _Homeier(HomeierInputs):
     def span(self):return self.order
 
     def required_input(self,state):
+        if self.external_omega():return state.iteration+self.span()+1
         lookahead={'next':1,'t':0,'u':0,'v':1,'v_shift':2}[self.remainder]
         return state.iteration+self.span()+1+(lookahead if self.order else 0)
 
@@ -26,7 +30,8 @@ class _Homeier(Levin):
         b,d,n=ctx.backend,ctx.dps,state.iteration
         s=_partials(source,state,ctx,n+self.span()+1)
         estimate=s[n+self.span()]
-        if not self.order:estimate=s[n]
+        status="fallback_invalid_remainder"
+        if not self.order:estimate=s[n];status="identity_order_zero"
         else:
             num,den=[],[]
             for index in range(n,n+self.span()+1):
@@ -36,10 +41,12 @@ class _Homeier(Levin):
                 den.append(weight);num.append(b.mul(weight,s[index],d))
             else:
                 self.reduce(num,den,n,ctx)
+                status="fallback_zero_or_nonfinite_denominator"
                 if b.sign(den[0],d) and b.is_finite(num[0],d) and b.is_finite(den[0],d):
                     estimate=b.div(num[0],den[0],d)
+                    status="full_order"
         result=state.with_estimate(estimate)
-        result.extra['partials']=s
+        result.extra.update(partials=s,math_status=status)
         return result
 
 
@@ -47,22 +54,25 @@ class _Homeier(Levin):
 class HomeierF(_Homeier):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eq. (98)', 'relation': 'literature_family', 'implementation_note': 'F construction per the cited Homeier formulas.'}
+    LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eqs. (140), (194)-(198)', 'relation': 'literature_family', 'implementation_note': 'F construction per the cited Homeier formulas.'}
     name=display_name='homeier_f'
-    PARAM_SPEC={**Levin.PARAM_SPEC,
+    PARAM_SPEC={**HomeierInputs.PARAM_SPEC,
         'grid_shift':{'type':'str','default':'4','short':'shift'},
         'grid_scale':{'type':'str','default':'1','short':'scale'},
-        'grid_power':{'type':'int','default':1,'min':1,'short':'power'}}
+        'grid_power':{'type':'int','default':1,'min':1,'short':'power'},
+        **input_specs('grid')}
 
     def __init__(self,params=None):
         super().__init__(params)
         self.power=self.params.get('grid_power',1)
+        self.grid_input=NumericInput(self.params,'grid')
         if isinstance(self.power,bool) or not isinstance(self.power,int) or self.power<1:
             raise ValueError('grid_power must be a positive integer')
 
     def validate(self,ctx):
         super().validate(ctx)
         b,d=ctx.backend,ctx.dps
+        if self.grid_input:return
         shift=ctx.number(self.params.get('grid_shift','4'))
         scale=ctx.number(self.params.get('grid_scale','1'))
         if not b.is_finite(shift,d) or not b.is_finite(scale,d) or b.sign(b.sub(shift,ctx.number(1),d),d)<=0 or b.sign(scale,d)<=0:
@@ -70,6 +80,10 @@ class HomeierF(_Homeier):
 
     def node(self,index,ctx):
         b,d=ctx.backend,ctx.dps
+        if self.grid_input:
+            value=self.grid_input.at(index,ctx,beta=self.beta(ctx))
+            if b.sign(b.sub(value,ctx.number(1),d),d)<=0:raise ValueError('F grid must be >1')
+            return value
         return b.add(ctx.number(self.params.get('grid_shift','4')),
             b.mul(ctx.number(self.params.get('grid_scale','1')),b.pow(ctx.number(index),ctx.number(self.power),d),d),d)
 
@@ -93,9 +107,9 @@ class HomeierF(_Homeier):
 class HomeierH(_Homeier):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eq. (107)', 'relation': 'literature_family', 'implementation_note': 'H construction per the cited Homeier formulas.'}
+    LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eqs. (155)-(158)', 'relation': 'literature_family', 'implementation_note': 'H construction per the cited Homeier formulas.'}
     name=display_name='homeier_h'
-    PARAM_SPEC={**Levin.PARAM_SPEC,'alpha':{'type':'str','default':'pi/4','short':'a'}}
+    PARAM_SPEC={**HomeierInputs.PARAM_SPEC,'alpha':{'type':'str','default':'pi/4','short':'a'}}
 
     def span(self):return 2*self.order
 
@@ -136,9 +150,9 @@ class HomeierH(_Homeier):
 class HomeierPJ(_Homeier):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eqs. (148), (155)', 'relation': 'literature_family', 'implementation_note': 'pJ variant; special p=2 numerical pathway.'}
+    LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eqs. (94), (105)-(108)', 'relation': 'literature_family', 'implementation_note': 'pJ variant; special p=2 numerical pathway.'}
     name=display_name='homeier_pj'
-    PARAM_SPEC={**Levin.PARAM_SPEC,'p':{'type':'int','default':2,'min':1,'short':'p'}}
+    PARAM_SPEC={**HomeierInputs.PARAM_SPEC,'p':{'type':'int','default':2,'min':1,'short':'p'}}
 
     def __init__(self,params=None):
         super().__init__(params)

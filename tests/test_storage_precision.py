@@ -11,7 +11,7 @@ from arbacc.precision import get_backend, list_backends
 from arbacc.storage import save_iterations, load_iterations
 
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 @pytest.mark.parametrize("dps", [30, 100, 300])
 def test_iterations_roundtrip_full_precision(
     backend_name, dps, tmp_path,

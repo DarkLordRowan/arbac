@@ -27,7 +27,7 @@ def solve_linear(matrix,y,ctx,pivot_tol='auto'):
         best=b.abs_val(work[col][col],d)
         for i in range(col+1,n):
             mag=b.abs_val(work[i][col],d)
-            if b.sign(b.sub(mag,best,d),d)>0:pivot,best=i,mag
+            if b.sign(work[i][col],d)!=0 and (b.sign(work[pivot][col],d)==0 or b.sign(b.sub(mag,best,d),d)>0):pivot,best=i,mag
         if b.sign(best,d)==0:raise ArithmeticError(f'singular/uncertain model pivot column {col}')
         scale=best
         # Row scaling based on all remaining coefficients avoids accepting
@@ -44,7 +44,7 @@ def solve_linear(matrix,y,ctx,pivot_tol='auto'):
         for i in range(n):
             if i==col:continue
             factor=work[i][col]
-            if b.sign(factor,d)==0:continue
+            if factor == 0:continue
             for j in range(col,n+1):work[i][j]=b.sub(work[i][j],b.mul(factor,work[col][j],d),d)
             work[i][col]=zero
     solution=[work[i][-1] for i in range(n)]
@@ -74,4 +74,12 @@ def build_levin_model(source,state,ctx,params,column_fn):
         x=b.add(ctx.number(idx),beta,d)
         if b.sign(x,d)<=0:raise ArithmeticError('invalid n+beta grid')
         rows.append([ctx.number(1)]+[b.mul(omega,column_fn(x,r,ctx),d) for r in range(k)])
-    return solve_linear(rows,partials[n:n+k+1],ctx,params.get('pivot_tol','auto'))[0],partials
+    return model_estimate(rows,partials[n:n+k+1],ctx,params),partials
+
+
+def model_estimate(matrix, rhs, ctx, params):
+    solver = params.get("solver", "gauss_jordan")
+    if solver == "gauss_jordan":
+        return solve_linear(matrix, rhs, ctx, params.get("pivot_tol", "auto"))[0]
+    from ._dense_solver import solve_first
+    return solve_first(matrix, rhs, ctx, solver)

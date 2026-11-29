@@ -15,6 +15,7 @@ class IteratedAitken(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 5.1', 'relation': 'literature_family', 'implementation_note': 'Repeated Delta^2 transform; not identical to Shanks of the same order.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 27. https://arxiv.org/pdf/math/0306302
     name=display_name='iterated_aitken'
 
     def required_input(self,state):
@@ -24,6 +25,7 @@ class IteratedAitken(_FixedOrder):
         b,d,n=ctx.backend,ctx.dps,state.iteration
         s=_partials(source,state,ctx,self.required_input(state))
         row=s[n:n+2*self.order+1]
+        fallback=False
         for _ in range(self.order):
             following=[]
             for i in range(len(row)-2):
@@ -32,10 +34,12 @@ class IteratedAitken(_FixedOrder):
                 value=row[i+2]
                 if b.sign(denominator,d):
                     value=b.sub(row[i],b.div(b.mul(delta,delta,d),denominator,d),d)
+                else:
+                    fallback=True
                 following.append(value)
             row=following
         result=state.with_estimate(row[0])
-        result.extra['partials']=s
+        result.extra.update(partials=s,math_status='fallback_singular_cell' if fallback else 'full_order' if self.order else 'identity_order_zero')
         return result
 
 
@@ -50,6 +54,7 @@ class WynnEpsilonFixed(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Wynn, On a device for computing the e_m(S_n) transformation, MTAC 10 (1956), 91-96', 'url': 'https://doi.org/10.2307/2002183', 'locator': 'epsilon recursion; see also DLMF 3.9(iv)', 'relation': 'local_variant', 'implementation_note': 'Fixed even-column/window evaluator; not an additional mathematical transformation.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 21. https://arxiv.org/pdf/math/0306302
     name=display_name='wynn_epsilon_fixed'
 
     def required_input(self,state):
@@ -61,6 +66,7 @@ class WynnEpsilonFixed(_FixedOrder):
         row=s[n:n+2*self.order+1]
         previous=[ctx.number(0)]*(len(row)+1)
         estimate=row[-1]
+        achieved=0
         for column in range(1,2*self.order+1):
             following=[]
             for j in range(len(row)-1):
@@ -73,8 +79,9 @@ class WynnEpsilonFixed(_FixedOrder):
             previous,row=row,following
             if column%2==0 and row[0] is not None:
                 estimate=row[0]
+                achieved=column//2
         result=state.with_estimate(estimate)
-        result.extra['partials']=s
+        result.extra.update(partials=s,requested_order=self.order,achieved_order=achieved,math_status="identity_order_zero" if self.order==0 else "full_order" if achieved==self.order else "fallback_lower_order" if achieved else "fallback_raw")
         return result
 
 
@@ -83,6 +90,7 @@ class LevinSidiM(Levin):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'sections 9.2 and 9.4', 'relation': 'legacy_name', 'implementation_note': 'Historical C++ identifier; factorial Weniger M formula, not an independent Sidi algorithm.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 64. https://arxiv.org/pdf/math/0306302
     name=display_name='levin_sidi_m'
     PARAM_SPEC={**_FixedOrder.PARAM_SPEC,
         'gamma':{'type':'str','default':'100.5','short':'g'},

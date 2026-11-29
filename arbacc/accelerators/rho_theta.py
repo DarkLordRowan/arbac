@@ -15,6 +15,7 @@ class WynnRho(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989/2003)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 6.2 (Wynn rho recurrence)', 'relation': 'literature_family', 'implementation_note': 'Wynn rho recursion with configurable interpolation node grid.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 34. https://arxiv.org/pdf/math/0306302
     name = display_name = "wynn_rho"
 
     PARAM_SPEC = {**_FixedOrder.PARAM_SPEC,
@@ -61,6 +62,7 @@ class WynnRho(_FixedOrder):
         current = sums[n:n+2*self.order+1]
         previous = [ctx.number(0)]*(len(current)+1)
         estimate = current[-1]
+        achieved=0
         for column in range(1, 2*self.order+1):
             following = []
             for j in range(len(current)-1):
@@ -83,8 +85,9 @@ class WynnRho(_FixedOrder):
             previous, current = current, following
             if column % 2 == 0 and current[0] is not None:
                 estimate = current[0]
+                achieved=column//2
         result = state.with_estimate(estimate)
-        result.extra["partials"] = sums
+        result.extra.update(partials=sums, requested_order=self.order,achieved_order=achieved,math_status="identity_order_zero" if not self.order else "full_order" if achieved==self.order else "fallback_lower_order" if achieved else "fallback_raw")
         return result
 
 
@@ -93,6 +96,7 @@ class BrezinskiTheta(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 20.2', 'relation': 'literature_family', 'implementation_note': 'Theta recurrence; current lower-order fallback is implementation policy.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 72. https://arxiv.org/pdf/math/0306302
     name = display_name = "brezinski_theta"
 
     def required_input(self, state):
@@ -104,7 +108,8 @@ class BrezinskiTheta(_FixedOrder):
         even = sums[n:n+3*self.order+1]
         previous_odd = [ctx.number(0)]*len(even)
         estimate = even[-1]
-        for _ in range(self.order):
+        achieved=0
+        for level in range(self.order):
             odd = []
             for j in range(len(even)-1):
                 value = None
@@ -127,6 +132,7 @@ class BrezinskiTheta(_FixedOrder):
             previous_odd, even = odd, following
             if even[0] is not None:
                 estimate = even[0]
+                achieved=level+1
         result = state.with_estimate(estimate)
-        result.extra["partials"] = sums
+        result.extra.update(partials=sums, requested_order=self.order,achieved_order=achieved,math_status="identity_order_zero" if not self.order else "full_order" if achieved==self.order else "fallback_lower_order" if achieved else "fallback_raw")
         return result

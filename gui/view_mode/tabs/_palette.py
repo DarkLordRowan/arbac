@@ -109,8 +109,21 @@ def envelope_label(
     )
 
 
-def exact_label(label: str) -> str:
-    """Метка точной суммы: 'exact: <label>'."""
+def exact_label(label: str, reference_kind: str | None = None) -> str:
+    """RUMP_GUI_REFERENCE_FIX_V2: distinguish true limits from surrogate beta.
+
+    For the three Rump sequences with a pole, beta is a REFERENCE but not
+    the true limit. Do not advertise it as an "exact limit" in scientific plots.
+    """
+    kind = str(reference_kind or "")
+    if kind == "exact_arithmetic_sequence_limit":
+        return f"true limit: {label}"
+    if kind.startswith("theoretical_repeller_surrogate"):
+        return f"repeller beta [NO true limit]: {label}"
+    if kind.startswith("user_supplied_reference"):
+        return f"manual reference (unverified): {label}"
+    if kind.startswith("unknown_"):
+        return f"stored reference (unknown provenance): {label}"
     return f"exact: {label}"
 
 

@@ -407,6 +407,10 @@ class Workspace:
         from gui.view_mode.data_loader import build_raw_preview
         raw = build_raw_preview(config, max_n=user_n)
         self._last_raw = raw
+        # RUMP_GUI_RAW_PREVIEW_FIX_V3: surface numerical failures in the UI.
+        raw_errors = [str(r["preview_error"]) for r in raw if r.get("preview_error")]
+        for error in raw_errors:
+            self._log.warning("Raw preview truncated: %s", error)
 
         raw_points_total = sum(len(r.get("xs", [])) for r in raw)
         self._log.info(
@@ -418,7 +422,8 @@ class Workspace:
             self.state.preview_data = []
             self._right.show_data_list([], raw_series=raw)
             self._status.setText(
-                f"Preview: {len(raw)} raw (N={user_n}, без accel)"
+                f"Preview: {len(raw)} raw (N={user_n}, без accel)" +
+                (" | NUMERICAL ERROR: " + raw_errors[0][:150] if raw_errors else "")
             )
             return
 

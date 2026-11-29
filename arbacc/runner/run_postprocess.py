@@ -61,8 +61,9 @@ def run_offline_envelopes(
     out: dict[str, dict[str, Any]] = {}
 
     for env in envelopes:
-        for v in estimates:
-            env.push(v)
+        invalid = set(result.meta.get("invalid_envelope_iterations", []))
+        for rec in result.iterations:
+            env.observe(rec.estimate, rec.n_used, rec.k not in invalid)
         env_result = env.result()
 
         comparison = envelope_was_right(

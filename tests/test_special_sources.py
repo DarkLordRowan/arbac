@@ -54,8 +54,11 @@ def test_exact_rump_poles_and_missing_limit(index,pole,ext_ctx):
     assert stream.get(pole-1)==ext_ctx.number(0)
     with pytest.raises(UndefinedRecurrence): stream.get(pole)
     assert len(stream)==pole
-    assert series.analytic_sum(ext_ctx) is None
-    assert series.reference_kind=='undefined_exact_recurrence'
+    assert series.true_limit(ext_ctx) is None
+    assert series.reference_kind=='theoretical_repeller_surrogate_no_true_limit'
+    assert not series.reference_is_true_limit
+    relative_close(ext_ctx,series.analytic_sum(ext_ctx),series.theoretical_repeller(ext_ctx))
+    assert get('series',f'rump_seq{index}')({'reference_mode':'true_limit'}).analytic_sum(ext_ctx) is None
 
 
 @pytest.mark.parametrize('index,limit',[(3,6),(5,5),(6,36),(7,None)])
@@ -99,9 +102,14 @@ class Terms(Values):
 
 @pytest.mark.parametrize('name',list_registered('accelerators')['accelerators'])
 def test_every_accelerator_handles_sequences_and_terms_consistently(name,ext_ctx):
+    if name == 'cnct_prefix':
+        # This method deliberately accepts series terms only, not samples.
+        pytest.skip('CNCT prefix has a specialized nonnegative term contract; tested separately')
     values=[mp.fsum((-mp.mpf(1))**j/(j+1) for j in range(n+1)) for n in range(25)]
     sequence,terms=Values(values,ext_ctx),Terms(values,ext_ctx)
-    algo=get('accelerators',name)({'order':2})
+    params={'order':2}
+    if name == 'gray_g':params['auxiliary']=','.join(str(i*i+1) for i in range(30))
+    algo=get('accelerators',name)(params)
     seq_state,term_state=AlgoState(),AlgoState()
     for _ in range(4):
         seq_state=algo.step(sequence,seq_state,ext_ctx)

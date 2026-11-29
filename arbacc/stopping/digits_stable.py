@@ -31,7 +31,7 @@ class DigitsStable(StoppingBase):
     PARAM_SPEC = {
         "window": {
             "type": "int",
-            "min": 1,
+            "min": 2,
             "required": True,
             "default": 3,
             "short": "w",
@@ -61,8 +61,10 @@ class DigitsStable(StoppingBase):
         window = int(self.params["window"])
         min_digits = int(self.params["min_digits"])
 
+        if window < 2:
+            raise ValueError("digits_stable requires at least two estimates")
         history = state.history
-        if len(history) < window:
+        if min(len(history), state.extra.get("fresh_history_length",len(history))) < window:
             return False
 
         last = history[-1]

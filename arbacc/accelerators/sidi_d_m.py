@@ -13,6 +13,7 @@ Index convention: input partials are A_1, A_2,...; A_0=0 in Sidi's
 normalization. Input partials s[0],s[1],... correspond to A_1,A_2,... .
 At start n=0, R starts at 1. Each column is sampled at R=n+ell+1.
 """
+from ._dense_solver import solve_first, SOLVERS, SOLVER_PARAM
 from math import comb
 from arbacc.core.accelerator import AcceleratorBase
 from arbacc.core.registry import register
@@ -48,7 +49,7 @@ def _solve(matrix, rhs, ctx):
         max_val = b.abs_val(work[col][col], d)
         for row in range(col+1, size):
             v = b.abs_val(work[row][col], d)
-            if b.sign(b.sub(v, max_val, d), d) > 0:
+            if b.sign(work[row][col],d)!=0 and (b.sign(work[pivot][col],d)==0 or b.sign(b.sub(v,max_val,d),d)>0):
                 pivot, max_val = row, v
         if b.sign(work[pivot][col], d) == 0:
             raise ArithmeticError(f'Sidi d^(m) singular/uncertain pivot at column {col}')
@@ -61,7 +62,7 @@ def _solve(matrix, rhs, ctx):
             if i == col:
                 continue
             factor = work[i][col]
-            if b.sign(factor, d) == 0:
+            if factor == 0:
                 continue
             for j in range(col, size+1):
                 work[i][j] = b.sub(work[i][j], b.mul(factor,work[col][j],d),d)
@@ -77,11 +78,13 @@ class SidiDM(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods: Theory and Applications (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'section 6.2', 'relation': 'literature_family', 'implementation_note': 'Direct d^(m) defining linear system, not optimized W^(m).'}
+    # Defining system: Sidi (2003), Eq. (6.2.3), https://doi.org/10.1017/CBO9780511546815
     name = display_name = 'sidi_d_m'
     PARAM_SPEC = {
         'order': {'type':'int','default':2,'min':0,'short':'N'},
         'm': {'type':'int','default':2,'min':1,'short':'m'},
         'alpha': {'type':'str','default':'0','short':'alpha'},
+        'solver': SOLVER_PARAM,
         'orders': {'type':'str','default':'','short':'orders'},
     }
 
@@ -93,6 +96,9 @@ class SidiDM(AcceleratorBase):
             raise ValueError('order must be a nonnegative integer')
         if type(self.m) is not int or self.m < 1:
             raise ValueError('m must be a positive integer')
+        self.solver = self.params.get("solver", "gauss_jordan")
+        if self.solver not in SOLVERS:
+            raise ValueError("unknown Sidi solver")
         self.group_orders = _orders(self.params, self.order, self.m)
         self.active = max((j+1 for j,count in enumerate(self.group_orders) if count),default=0)
 
@@ -143,7 +149,8 @@ class SidiDM(AcceleratorBase):
             rhs.append(partials[R-1])
         if any(len(row)!=N+1 for row in matrix):
             raise RuntimeError('Sidi d^(m) basis dimension mismatch')
-        estimate=_solve(matrix,rhs,ctx)
+        estimate = (_solve(matrix, rhs, ctx) if self.solver == "gauss_jordan"
+                    else solve_first(matrix, rhs, ctx, self.solver))
         result=state.with_estimate(estimate)
         result.extra['partials']=partials
         result.extra['math_status']='full_order'

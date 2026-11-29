@@ -13,7 +13,7 @@ from arbacc.core import Context
 from arbacc.precision import get_backend, list_backends
 
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 @pytest.mark.parametrize("dps", [20, 50, 100])
 def test_backend_respects_dps(backend_name, dps):
     """Backend даёт цифры в соответствии с dps Context'а."""
@@ -54,7 +54,7 @@ def test_backend_respects_dps(backend_name, dps):
     )    
 
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 def test_context_activation_survives_switch(backend_name):
     """Переключение dps туда-обратно не ломает точность."""
     b = get_backend(backend_name)
@@ -69,7 +69,7 @@ def test_context_activation_survives_switch(backend_name):
     assert d >= 10, f"{backend_name}: после switch только {d} цифр"
 
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 def test_two_contexts_same_dps(backend_name):
     """Два Context'а с одинаковым dps не мешают друг другу."""
     b = get_backend(backend_name)

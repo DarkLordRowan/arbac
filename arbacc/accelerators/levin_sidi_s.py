@@ -23,7 +23,8 @@ from arbacc.core.stream import series_term
 class LevinSidiS(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'sections 6.3.3 and 19.3 (Sidi S; naming comparison still unresolved)', 'relation': 'attribution_pending', 'implementation_note': 'EXPLICIT WARNING: implementation is factorial Weniger S-type quotient; same formula as weniger at equal parameters. Verify exact Sidi ch.19 formula before claiming this identifier identifies Sidi S; see also https://arxiv.org/abs/math/0306302.'}
+    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989/2003)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'Eq. (8.2-7); Sec. 7.3 remainder estimates', 'relation': 'legacy_name', 'implementation_note': 'Weniger S factorial quotient, direct and finite difference evaluations. Legacy ID preserved; no attribution to Sidi Ch. 19.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 55. https://arxiv.org/pdf/math/0306302
     name = display_name = "levin_sidi_s"
     PARAM_SPEC = {
         "order": {"type": "int", "min": 0, "default": 2, "short": "k"},

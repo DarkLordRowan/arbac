@@ -4,9 +4,10 @@ import json
 import os
 from pathlib import Path
 
-VERSION = 2
+VERSION = 3
 COLUMNS = (
     "task_id", "row_type", "n_used", "k", "value", "base_value", "exact_sum",
+    "reference_kind", "reference_is_true_limit",
     "series_id", "class_id", "noise_id", "method_id", "accel_id", "backend", "dps", "status",
     "failure", "baseline_failure", "reference_failure", "elapsed_ms", "params_json",
     "step_elapsed_ms", "op_add", "op_mul", "op_div", "op_neg",

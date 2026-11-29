@@ -63,6 +63,7 @@ class AccelData:
 
     # Точная сумма, если известна
     exact_sum: str | None = None
+    reference_kind: str | None = None  # provenance stored in result.json
 
     # Амплитуды огибающих: {env_name: [float, ...]}
     envelope_values: dict = field(default_factory=dict)
@@ -402,18 +403,24 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
     except (OSError, json.JSONDecodeError):
         pass
 
-    # --- exact_sum ---
+    # --- exact_sum --- RUMP_GUI_REFERENCE_FIX_V2
+    # IMPORTANT: use the reference frozen WITH the saved calculation.
+    # Never re-evaluate an old run with a newly patched theoretical repeller:
+    # that would silently corrupt historical comparisons and plotted errors.
     series_input = data.input_payload.get("series", {}) or {}
     series_params = series_input.get("params", {}) or {}
-    prec = data.input_payload.get("precision", {}) or {}
-    exact = series_input.get("exact_sum") or series_params.get("exact_sum")
-    if exact is None:
-        exact = _resolve_exact_sum(
-            series_input.get("type", ""),
-            series_params,
-            prec,
-        )
-    data.exact_sum = exact
+    meta = result.get("meta") or {}
+    data.reference_kind = (meta.get("reference_kind") if isinstance(meta, dict)
+                           else None)
+    if "exact_sum" in result:
+        data.exact_sum = result.get("exact_sum")
+    else:
+        # Legacy result without a saved oracle: allow only EXPLICIT config.
+        # Unknown theoretical references must stay unknown, not be invented.
+        data.exact_sum = (series_input.get("exact_sum") or
+                          series_params.get("exact_sum"))
+    if data.reference_kind is None and data.exact_sum is not None:
+        data.reference_kind = "unknown_saved_reference"
 
     # --- iterations (любой формат) ---
     from arbacc.storage import load_iterations
@@ -472,9 +479,47 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
 # Извлечение числовых последовательностей
 # =====================================================================
 
+# ARBAC_GUI_M_AXIS_V4: a plot coordinate is the NUMBER OF ORIGINAL INPUTS.
+# k is only an accelerator's internal iteration number and MUST NOT be plotted
+# on the same x-axis as the raw source's n+1.
+def iteration_n_used_map(data: AccelData) -> dict[int, int]:
+    """Map iteration k to consumed source count m; never guess missing counts."""
+    result = {}
+    for rec in data.iterations:
+        try:
+            k, m = int(rec["k"]), int(rec["n_used"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if m < 1:
+            continue
+        if k in result and result[k] != m:
+            raise ValueError(f"inconsistent n_used for k={k}")
+        result[k] = m
+    return result
+
+
+def map_k_values_to_n_used(data: AccelData, ks, values):
+    """Translate filter/envelope samples into the parent's consumed count.
+
+    Missing k->m mappings are omitted, not incorrectly relabelled as k=m.
+    """
+    index = iteration_n_used_map(data)
+    out_x, out_y = [], []
+    for k, value in zip(ks, values):
+        try:
+            m = index.get(int(k))
+        except (TypeError, ValueError):
+            continue
+        if m is None:
+            continue
+        out_x.append(m)
+        out_y.append(value)
+    return out_x, out_y
+
+
 def estimate_floats(data: AccelData) -> tuple[list[int], list[float]]:
     """
-    Возвращает x=k и y=float(estimate) для графика траектории.
+    Возвращает x=m=n_used и y=float(estimate) для графика траектории.
 
     Принимает:
         data — задача.
@@ -489,9 +534,13 @@ def estimate_floats(data: AccelData) -> tuple[list[int], list[float]]:
         if est is None:
             continue
         try:
-            ys.append(float(est))
-            xs.append(int(rec.get("k", len(xs))))
-        except (ValueError, TypeError):
+            m = int(rec["n_used"])
+            y = float(est)
+            if m < 1:
+                continue
+            xs.append(m)
+            ys.append(y)
+        except (KeyError, ValueError, TypeError):
             continue
     return xs, ys
 
@@ -546,7 +595,13 @@ def residual_log10_iterations(
             digits = ctx.backend.digits_of(est, exact, dps)
         except Exception:
             continue
-        xs.append(int(rec.get("k", len(xs))))
+        try:
+            m = int(rec["n_used"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if m < 1:
+            continue
+        xs.append(m)
         ys.append(-float(digits))
     return xs, ys
 
@@ -581,25 +636,30 @@ def residual_log10_raw(raw: dict, dps: int, backend_name: str) -> tuple[list[int
     return xs_out, ys_out
 
 
-def raw_partial_sums(task: dict, max_n: int = 500) -> tuple[list[int], list[str]]:
-    """
-    Считает частичные суммы сырого ряда (без акселератора).
+def raw_partial_sums(task: dict, max_n: int = 500, *, with_failure: bool = False):
+    """RUMP_GUI_RAW_PREVIEW_FIX_V3: preserve valid prefix and report exceptions.
 
-    Возвращает (xs, ys_str), где ys_str — СПИСКИ СТРОК полной
-    точности. Раньше здесь делался float(...) — это ограничивало
-    точность 15-16 знаками и ломало residual на больших dps.
+    Historically any error at any index discarded the ENTIRE trajectory.
+    The default return remains (xs, ys) for backward compatibility.
+    GUI preview can request a third element, the precise failure message.
     """
+    import logging
     from arbacc.core.context import Context
     from arbacc.core.stream import partial_value
     from arbacc.core.registry import get as _get
     from arbacc.precision import get_backend
-
+    log = logging.getLogger("arbacc.gui.raw_preview")
+    xs: list[int] = []
+    ys_str: list[str] = []
+    failure = None
+    series_type = str(task.get("series", {}).get("type", "?"))
+    backend_name = str(task.get("precision", {}).get("backend", "?"))
+    dps = task.get("precision", {}).get("dps", "?")
     try:
-        backend = get_backend(task["precision"]["backend"])
-        dps = int(task["precision"]["dps"])
+        backend = get_backend(backend_name)
+        dps = int(dps)
         ctx = Context(backend=backend, dps=dps)
-
-        SeriesCls = _get("series", task["series"]["type"])
+        SeriesCls = _get("series", series_type)
         series_params = task["series"].get("params", {})
         exact_sum_str = (
             task["series"].get("exact_sum")
@@ -607,36 +667,64 @@ def raw_partial_sums(task: dict, max_n: int = 500) -> tuple[list[int], list[str]
         )
         series = SeriesCls(params=series_params, exact_sum=exact_sum_str)
         source = series.build_stream(ctx)
-
         noise_spec = task.get("noise")
         if noise_spec and noise_spec.get("type") != "none":
             NoiseCls = _get("noise", noise_spec["type"])
             noise_params = noise_spec.get("params", {})
             seed = int(noise_spec.get("seed", 0))
-            noise = NoiseCls(params=noise_params, seed=seed)
-            stream = noise.wrap(source, ctx)
+            stream = NoiseCls(params=noise_params, seed=seed).wrap(source, ctx)
         else:
             stream = source
-
-        xs: list[int] = []
-        ys_str: list[str] = []
         total = ctx.number(0)
-        n_max = min(
-            max_n,
-            int(task["accelerator"].get("n_max", max_n)
-                if task.get("accelerator") else max_n),
-        )
+        n_max = min(max_n, int(task["accelerator"].get("n_max", max_n)
+                               if task.get("accelerator") else max_n))
         for n in range(n_max):
             try:
-                value = partial_value(stream,n,total if n else None,ctx)
+                value = partial_value(stream, n, total if n else None, ctx)
+                if not backend.is_finite(value, ctx.dps):
+                    raise ArithmeticError("nonfinite numerical sample")
+                written = backend.to_str(value, ctx.dps)
             except (IndexError, StopIteration):
+                break
+            except Exception as exc:
+                failure = f"{type(exc).__name__}: next required m={n+1} (zero-based n={n}): {exc}"
+                # ARBAC_GUI_M_AXIS_V4: capture the REAL GUI input and last samples.
+                # A separate command-line diagnostic is not evidence of identical
+                # precision or parameters inside a live Qt session.
+                try:
+                    import mpmath as _mp
+                    ambient_dps = _mp.mp.dps
+                except Exception:
+                    ambient_dps = None
+                log.exception("Raw preview failed: %s, backend=%s, dps=%s, ambient_mpmath_dps=%s, "
+                              "retained=%d, params=%r, noise=%r, last_4=%r; %s",
+                              series_type, backend_name, dps, ambient_dps, len(xs),
+                              series_params, noise_spec, ys_str[-4:], failure)
                 break
             total = value
             xs.append(n + 1)
-            ys_str.append(backend.to_str(total, ctx.dps))
-        return xs, ys_str
-    except Exception:
-        return [], []
+            ys_str.append(written)
+    except Exception as exc:
+        failure = f"{type(exc).__name__} during setup: {exc}"
+        log.exception("Raw preview setup failed: %s, backend=%s, dps=%s; %s",
+                      series_type, backend_name, dps, failure)
+    if with_failure:
+        return xs, ys_str, failure
+    return xs, ys_str
+
+
+# RUMP_GUI_REFERENCE_FIX_V2: provenance of the *raw* preview reference.
+def _rump_preview_reference_kind(series_type, params, explicit=None):
+    if not str(series_type).startswith("rump_seq"):
+        return None
+    try:
+        import arbacc.series  # noqa: F401
+        from arbacc.core.registry import get
+        cls = get("series", series_type)
+        seq = cls(params=params or {}, exact_sum=explicit)
+        return getattr(seq, "reference_kind", None)
+    except (ImportError, KeyError, ValueError, TypeError):
+        return "unknown_reference"
 
 
 def build_raw_preview(
@@ -674,10 +762,16 @@ def build_raw_preview(
                     "noise", noise["type"], noise.get("params", {}),
                     extra={"seed": noise.get("seed")},
                 )
-                resolved_exact = _resolve_exact_sum(
-                    series["type"],
-                    series.get("params", {}),
-                    prec,
+                explicit_reference = (series.get("exact_sum") or
+                                      series.get("params", {}).get("exact_sum"))
+                resolved_exact = (str(explicit_reference) if explicit_reference is not None
+                                  else _resolve_exact_sum(
+                                      series["type"],
+                                      series.get("params", {}),
+                                      prec,
+                                  ))
+                reference_kind = _rump_preview_reference_kind(
+                    series["type"], series.get("params", {}), series.get("exact_sum")
                 )
                 task = {
                     "precision": prec,
@@ -698,10 +792,10 @@ def build_raw_preview(
                                  else int(series.get("params", {}).get("n_raw", 100))
                     },
                 }
-                xs, ys_str = raw_partial_sums(
-                    task, max_n=task["accelerator"]["n_max"]
+                xs, ys_str, raw_failure = raw_partial_sums(
+                    task, max_n=task["accelerator"]["n_max"], with_failure=True
                 )
-                if not xs:
+                if not xs and raw_failure is None:
                     continue
 
                 d = prec.get("dps") if isinstance(prec, dict) else None
@@ -720,11 +814,15 @@ def build_raw_preview(
                     }
                     label = f"{label} / {node_display_short('noise', noise_node)}"
 
+                if raw_failure:
+                    label += f" [STOP after {len(xs)} points]"
                 out.append({
                     "label": label,
+                    "preview_error": raw_failure,  # RUMP_GUI_RAW_PREVIEW_FIX_V3
                     "xs": xs,
                     "ys": ys_str,           # ← строки, не floats
                     "exact_sum": resolved_exact,
+                    "reference_kind": reference_kind,
                     "backend": b or "mpmath",
                     "dps": d or 30,
                 })
@@ -740,8 +838,10 @@ def load_filter_values(
     noise_id: str,
     accel_id: str,
     filter_name: str,
+    *,
+    k_to_n_used: dict[int, int] | None = None,
 ) -> tuple[list[int], list[float]]:
-    """Читает values фильтра из postprocess (любой формат)."""
+    """Read filter samples; map k to m when the caller supplies parent trace."""
     base = (
         output_root / "postprocess"
         / series_id / noise_id / accel_id
@@ -757,8 +857,14 @@ def load_filter_values(
         if k is None or v is None:
             continue
         try:
+            key = int(k)
+            if k_to_n_used is not None:
+                m = k_to_n_used.get(key)
+                if m is None:
+                    continue  # no reliable m: do not pretend that k==m
+                key = m
             ys.append(float(v))
-            xs.append(int(k))
+            xs.append(key)
         except (ValueError, TypeError):
             continue
     return xs, ys

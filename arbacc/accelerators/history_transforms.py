@@ -16,7 +16,7 @@ from arbacc.accelerators.direct import Levin,_partials
 class Anderson(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Walker & Ni, Anderson Acceleration for Fixed-Point Iterations, SIAM J. Numer. Anal. 49 (2011)', 'url': 'https://doi.org/10.1137/10078356X', 'locator': 'fixed-point acceleration background; scalar observed-pair variant here', 'relation': 'local_variant', 'implementation_note': 'Scalar observed-pair extrapolation, not a full fixed-point function Anderson solver.'}
+    LITERATURE = {'citation': 'Walker & Ni, Anderson Acceleration for Fixed-Point Iterations, SIAM J. Numer. Anal. 49 (2011)', 'url': 'https://doi.org/10.1137/10078356X', 'locator': 'pp. 1715–1735, sections 1 and 4; scalar observed-pair variant here', 'relation': 'local_variant', 'implementation_note': 'Scalar observed-pair extrapolation, not a full fixed-point function Anderson solver.'}
     name=display_name='anderson'
     PARAM_SPEC={'memory':{'type':'int','default':50,'min':1,'short':'m'},
         'beta':{'type':'str','default':'1','short':'b'},
@@ -68,6 +68,7 @@ class FordSidi(Levin):
         beta=self.beta(ctx)
         s=_partials(source,state,ctx,n+k+1)
         estimate=s[n+k]
+        status="fallback_raw" if k else "identity_order_zero"
         if not k:estimate=s[n]
         else:
             num,den=[],[]
@@ -88,8 +89,10 @@ class FordSidi(Levin):
                         for row in [num,den]+[auxiliary[r] for r in range(level+1,k)]:
                             row[j]=b.div(b.sub(row[j+1],row[j],d),divisor,d)
                     if not valid:break
-                if valid and b.sign(den[0],d):estimate=b.div(num[0],den[0],d)
-        result=state.with_estimate(estimate);result.extra['partials']=s
+                if valid and b.sign(den[0],d):
+                    estimate=b.div(num[0],den[0],d)
+                    status="full_order"
+        result=state.with_estimate(estimate);result.extra.update(partials=s,math_status=status)
         return result
 
 
@@ -99,6 +102,7 @@ class AitkenBacktracking(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods, Cambridge University Press (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 15 (Delta-squared processes)', 'relation': 'local_variant', 'implementation_note': 'Local backtracking to locate a nonsingular triple; not a named historical algorithm.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 27. https://arxiv.org/pdf/math/0306302
     name=display_name='aitken_backtracking'
     PARAM_SPEC={}
 
@@ -108,10 +112,12 @@ class AitkenBacktracking(AcceleratorBase):
         b,d,n=ctx.backend,ctx.dps,state.iteration
         s=_partials(source,state,ctx,n+3)
         estimate=s[n+2]
+        status="fallback_raw"; used_index=None
         for i in range(n,-1,-1):
             delta=b.sub(s[i+1],s[i],d)
             denominator=b.add(b.sub(s[i+2],b.mul(ctx.number(2),s[i+1],d),d),s[i],d)
             if b.sign(denominator,d):
-                estimate=b.sub(s[i],b.div(b.mul(delta,delta,d),denominator,d),d);break
-        result=state.with_estimate(estimate);result.extra['partials']=s
+                estimate=b.sub(s[i],b.div(b.mul(delta,delta,d),denominator,d),d)
+                status="full_order" if i==n else "fallback_earlier_index"; used_index=i; break
+        result=state.with_estimate(estimate);result.extra.update(partials=s,math_status=status,used_start_index=used_index)
         return result

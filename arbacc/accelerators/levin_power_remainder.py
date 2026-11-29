@@ -4,6 +4,7 @@ Model: s_n = S + omega_n sum_(j=0)^(k-1) c_j*(n+beta)^(-j*lambda).
 At lambda=1 this is Levin's usual inverse power remainder model; the
 solver is independent direct collocation, not Levin's binomial recurrence.
 """
+from ._dense_solver import SOLVER_PARAM
 from arbacc.core.accelerator import AcceleratorBase
 from arbacc.core.registry import register
 from arbacc.accelerators.direct import Levin
@@ -15,9 +16,11 @@ class LevinPowerRemainder(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Levin, Development of non-linear transformations for improving convergence of sequences, Int. J. Comput. Math. 3 (1973)', 'url': 'https://doi.org/10.1080/00207167308803075', 'locator': 'Levin family; remainder estimates', 'relation': 'local_extension', 'implementation_note': 'Independent power-model collocation with variable exponent; do not attribute generalized formula to Levin.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 39. https://arxiv.org/pdf/math/0306302
     name=display_name='levin_power_remainder'
     PARAM_SPEC={**Levin.PARAM_SPEC,
         'power_step':{'type':'str','default':'0.5','short':'lam'},
+        'solver':SOLVER_PARAM,
         'pivot_tol':{'type':'str','default':'auto','short':'tol'}}
     def __init__(self,params=None):
         super().__init__(params)

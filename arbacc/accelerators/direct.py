@@ -53,7 +53,8 @@ class _FixedOrder(AcceleratorBase):
 class Shanks(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 5 (Shanks / epsilon)', 'relation': 'literature_family', 'implementation_note': 'Hankel determinant Shanks transformation; independently see DLMF 3.9(iv).'}
+    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'Weniger §§4.1–4.2; NIST DLMF 3.9.9–3.9.11', 'relation': 'literature_family', 'implementation_note': 'Hankel determinant Shanks transformation; independently see DLMF 3.9(iv).'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 20. https://arxiv.org/pdf/math/0306302
     name = display_name = "shanks"
 
     def required_input(self, state):
@@ -79,6 +80,7 @@ class Richardson(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 1 (Richardson extrapolation)', 'relation': 'local_variant', 'implementation_note': 'Specialized Romberg-style error grid with ratio 1/4; not generic Richardson.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 32. https://arxiv.org/pdf/math/0306302
     name = display_name = "richardson"
     PARAM_SPEC = {}
 
@@ -109,6 +111,7 @@ class Levin(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Levin, Development of non-linear transformations for improving convergence of sequences, Int. J. Comput. Math. 3 (1973)', 'url': 'https://doi.org/10.1080/00207167308803075', 'locator': 'Levin family; remainder estimates', 'relation': 'literature_family', 'implementation_note': 'Current implementation has configurable remainder estimates and beta.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 39. https://arxiv.org/pdf/math/0306302
     name = display_name = "levin"
     PARAM_SPEC = {
         **_FixedOrder.PARAM_SPEC,
@@ -192,6 +195,7 @@ class Weniger(Levin):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 8.2', 'relation': 'literature_family', 'implementation_note': 'Factorial Levin-type transform; distinct parameter/remainder choices do not imply distinct methods.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 55. https://arxiv.org/pdf/math/0306302
     name = display_name = "weniger"
 
     def weight(self, index, ctx):
@@ -212,6 +216,7 @@ class Drummond(Levin):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989/2003)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 9.5 (Drummond transformation)', 'relation': 'literature_family', 'implementation_note': 'Difference-quotient scheme with configurable remainder choice.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 70. https://arxiv.org/pdf/math/0306302
     name = display_name = "drummond"
 
     def weight(self, index, ctx):

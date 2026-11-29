@@ -337,7 +337,8 @@ class PlotWindow(QtWidgets.QMainWindow):
             "y_step": 0,  # 0 = auto
             "x_ticks": [],
             "y_ticks": [],
-            "x_label": DEFAULT_X_LABEL,
+            "x_label": ("Число использованных членов m"  # ARBAC_GUI_M_AXIS_V4
+                        if self.data.get("x_axis") == "n_used" else DEFAULT_X_LABEL),
             "y_label": DEFAULT_Y_LABEL,
         }
 

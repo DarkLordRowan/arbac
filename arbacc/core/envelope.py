@@ -42,6 +42,10 @@ class EnvelopeBase(PluginBase):
         """Добавляет очередное значение траектории."""
         ...
 
+    def observe(self, value, m, valid=True):
+        if valid:
+            self.push(value)
+
     @abstractmethod
     def says_stop(self) -> bool:
         """True, если пора остановиться."""

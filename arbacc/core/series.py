@@ -52,7 +52,7 @@ class SeriesBase(PluginBase):
             exact_sum — явная сумма (перебивает params["exact_sum"]).
         """
         super().__init__(params)
-        self._exact_sum_str = exact_sum or params.get("exact_sum")
+        self._exact_sum_str = exact_sum if exact_sum not in (None, "") else (params.get("exact_sum") or None)
         self.n_raw = int(params.get("n_raw", 100))
 
     # ------------------------------------------------------------------

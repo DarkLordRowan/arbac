@@ -59,6 +59,11 @@ def _worker_one(task):
         ser=task["series"]
         Series = get("series", ser["type"])
         series=Series(params=ser.get("params", {}), exact_sum=ser.get("exact_sum"))
+        # Persist the scientific meaning of the numeric reference in trace rows.
+        base["reference_kind"] = getattr(series, "reference_kind", None)
+        true_flag = getattr(series, "reference_is_true_limit", None)
+        base["reference_is_true_limit"] = (None if true_flag is None
+                                            else "true" if true_flag else "false")
         src=series.build_stream(ctx)
         noise_cfg=task["noise"]
         Noise=get("noise", noise_cfg["type"])
@@ -71,11 +76,14 @@ def _worker_one(task):
         for c in accel_cfg.get("stopping",[]):
             Stop=get("stopping",c["type"])
             stopping.append(Stop(params=c.get("params",{})))
+        online=[get("envelopes", e["type"])(params=e.get("params",{}))
+                for e in accel_cfg.get("online_envelopes", [])]
         nmax=int(accel_cfg.get("n_max",100))
         result=run_accelerator(source=src,accelerator=accel,
                                stopping_criteria=stopping,
                                stopping_mode=accel_cfg.get("stopping_mode","any"),
-                               online_envelopes=[],ctx=ctx,n_max=nmax)
+                               online_envelopes=online,ctx=ctx,n_max=nmax,
+                               **{k:accel_cfg[k] for k in ("shadow_stop","online_smoothing","jump_detection") if k in accel_cfg})
         elapsed=(time.perf_counter()-started)*1000
         reference_failure=None
         try:
@@ -140,6 +148,22 @@ def _worker_one(task):
                              baseline_failure=baseline_failure,reference_failure=reference_failure,
                              elapsed_ms=elapsed,event_type="runner_failure",
                              event_message=str(result.error or result.stopped_by)))
+        # Store causal envelope signal separately from the returned estimate.
+        for key, band in result.meta.items():
+            if key.startswith("envelope:") and isinstance(band,dict) and band.get("suggested_stop_m") is not None:
+                rows.append(dict(base,row_type="event",n_used=int(band["suggested_stop_m"]),
+                                 k=band.get("suggested_stop_at"),value=None,base_value=None,
+                                 exact_sum=limit_str,status=result.status,failure=result.error,
+                                 baseline_failure=baseline_failure,reference_failure=reference_failure,
+                                 elapsed_ms=elapsed,event_type="envelope_signal",event_message=key))
+        invalid_k=set(result.meta.get('invalid_envelope_iterations',[]))
+        for r in result.iterations:
+            if r.k in invalid_k:
+                rows.append(dict(base,row_type='event',n_used=int(r.n_used),k=int(r.k),value=strval(r.estimate),base_value=None,exact_sum=limit_str,status=result.status,failure=result.error,elapsed_ms=elapsed,event_type='invalid_for_stopping',event_message='fallback or non-fresh estimate'))
+        for signal in result.meta.get('shadow_stop_signals', []):
+            rows.append(dict(base,row_type='event',n_used=int(signal['n_used']),k=signal['k'],value=signal['value'],base_value=None,exact_sum=limit_str,status=result.status,failure=result.error,elapsed_ms=elapsed,event_type='shadow_stop',event_message=signal['reason']))
+        for jump in result.meta.get('online_diagnostics',{}).get('jumps',[]):
+            rows.append(dict(base,row_type='event',n_used=int(jump['n_used']),k=None,value=None,base_value=None,exact_sum=limit_str,status=result.status,failure=result.error,elapsed_ms=elapsed,event_type='jump',event_message=_canon(jump)))
         if result.stopped_by:
             rows.append(dict(base,row_type="event",n_used=int(result.n_used),k=None,
                              value=None,base_value=None,exact_sum=limit_str,

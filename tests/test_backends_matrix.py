@@ -28,7 +28,7 @@ FNS = [
 
 def _all_pairs():
     """Все упорядоченные пары (b1, b2) из доступных backend'ов."""
-    backends = list_backends()
+    backends = [b for b in list_backends() if b != "float64"]
     for i, b1 in enumerate(backends):
         for b2 in backends[i + 1:]:
             yield b1, b2

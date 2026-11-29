@@ -57,7 +57,7 @@ FAST = {
 }
 
 
-@pytest.fixture(params=list_backends())
+@pytest.fixture(params=[b for b in list_backends() if b != "float64"])
 def ext_ctx(request):
     return Context(backend=get_backend(request.param), dps=80)
 

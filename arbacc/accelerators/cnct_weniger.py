@@ -42,6 +42,8 @@ class CNCTWeniger(AcceleratorBase):
         'beta':{'type':'str','default':'1','short':'b'},
         'condensation_tol':{'type':'str','default':'1e-24','short':'ctol'},
         'max_condensation_steps':{'type':'int','min':8,'default':512,'short':'maxq'},
+        'condensation_rule':{'type':'enum','values':['legacy_four_small','relative_published','ratio_bound','exact_callback'],'default':'legacy_four_small','short':'rule'},
+        'tail_ratio_bound':{'type':'str','default':'0.5','short':'ratio'},
     }
     def __init__(self,params=None):
         super().__init__(params)
@@ -68,15 +70,43 @@ class CNCTWeniger(AcceleratorBase):
         if not b.is_finite(beta,d) or b.sign(beta,d)<=0:
             raise ValueError('CNCT beta must be positive and finite')
         zero,one=ctx.number(0),ctx.number(1)
+        rule=self.params.get('condensation_rule','legacy_four_small')
+        if rule not in ('legacy_four_small','relative_published','ratio_bound','exact_callback'):
+            raise ValueError('unknown condensation rule')
+        ratio=ctx.number(self.params.get('tail_ratio_bound','0.5'))
+        if rule=='ratio_bound' and (not b.is_finite(ratio,d) or b.sign(ratio,d)<0 or b.sign(b.sub(one,ratio,d),d)<=0):
+            raise ValueError('tail ratio bound must be in [0,1)')
+        if rule=='exact_callback' and not callable(getattr(source,'condensed_at',None)):
+            raise TypeError('exact_callback requires source.condensed_at(j)')
         ncols=self.required_input(state)
         condensed=[]
         calls=0
         max_idx=0
         depths=[]
+        tail_bounds=[]
         for j in range(ncols):
+            if rule=='exact_callback':
+                total=ctx.number(source.condensed_at(j))
+                if not b.is_finite(total,d) or b.sign(total,d)<=0:
+                    raise ValueError('condensed_at must return a positive finite coefficient')
+                depths.append(0);tail_bounds.append(None)
+                condensed.append(total if j%2==0 else b.neg(total,d))
+                continue
+            # Aksenov et al. (2003), Eq. (14), odd coefficients from even ones.
+            # Only use the identity for relative_published (legacy calculations unchanged).
+            if rule=='relative_published' and j%2:
+                parent=(j-1)//2
+                a=ctx.number(source.term_at(parent));calls+=1;max_idx=max(max_idx,parent)
+                parent_value=condensed[parent] if parent%2==0 else b.neg(condensed[parent],d)
+                total=b.div(b.sub(parent_value,a,d),ctx.number(2),d)
+                if not b.is_finite(total,d) or b.sign(total,d)<=0:raise ArithmeticError('CNCT odd coefficient unresolved')
+                condensed.append(b.neg(total,d));depths.append(0);tail_bounds.append(None)
+                continue
             total=zero
             small=0
             prev=None
+            previous_summand=None
+            tail=None
             for q in range(self.max_steps):
                 index=(1<<q)*(j+1)-1
                 a=ctx.number(source.term_at(index))
@@ -88,6 +118,22 @@ class CNCTWeniger(AcceleratorBase):
                 prev=a
                 summand=b.mul(ctx.number(1<<q),a,d)
                 total=b.add(total,summand,d)
+                if rule=='relative_published':
+                    # Appendix A, line 12 of Aksenov et al. (2003):
+                    # b_(j,k)/A_(j,k) <= tol, with tol=10^(-2-acc) in their program.
+                    if b.sign(total,d)>0 and (summand==0 or b.sign(b.sub(b.mul(tol,total,d),summand,d),d)>0):
+                        depths.append(q+1);break
+                    continue
+                if rule=='ratio_bound':
+                    # Conditional bound: source must guarantee this ratio for ALL future summands.
+                    # Checking observed ratios can reject a false assumption, not prove it.
+                    if previous_summand is not None and b.sign(b.sub(summand,b.mul(ratio,previous_summand,d),d),d)>0:
+                        raise ValueError('observed condensed summand violates supplied ratio bound')
+                    previous_summand=summand
+                    tail=b.div(b.mul(summand,ratio,d),b.sub(one,ratio,d),d)
+                    if b.sign(b.sub(tol,tail,d),d)>0:
+                        depths.append(q+1);break
+                    continue
                 # small contribution is not itself a rigorous truncation
                 # estimate; require a succession of negligible terms.
                 scale=b.abs_val(total,d)
@@ -100,6 +146,7 @@ class CNCTWeniger(AcceleratorBase):
                     break
             else:
                 raise ArithmeticError(f'CNCT condensed sum A_{j} did not reach tolerance in {self.max_steps} terms')
+            tail_bounds.append(b.to_str(tail,d) if tail is not None else None)
             condensed.append(total if j%2==0 else b.neg(total,d))
         transform=get('accelerators','weniger')({'order':self.order,'beta':self.params.get('beta','1'),'remainder':'next'})
         intermediate=transform.step(_PrecomputedTerms(condensed),AlgoState(iteration=state.iteration),ctx)
@@ -107,8 +154,10 @@ class CNCTWeniger(AcceleratorBase):
         if status not in {'full_order','unreported'}:
             raise ArithmeticError(f'CNCT Weniger did not deliver full order (status={status})')
         result=state.with_estimate(intermediate.estimate)
-        result.extra.update(math_status='full_order_condensation_truncated',
-            condensation_rigorous=False,
+        result.extra.update(math_status='full_order' if rule=='exact_callback' else 'full_order_condensation_truncated',
+            condensation_rigorous=False,condensation_rule=rule,
+            conditional_tail_bounds=tail_bounds,
+            ratio_bound_assumption=str(self.params.get('tail_ratio_bound','0.5')) if rule=='ratio_bound' else None,
             condensed_terms=ncols,raw_source_calls=calls,
             max_raw_source_index=max_idx,condensation_depths=depths,
             calculated_condensed_terms=condensed)

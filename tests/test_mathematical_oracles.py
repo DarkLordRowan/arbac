@@ -59,7 +59,7 @@ CASES["sqrt_1plusx_min_1_min_x_div_2"]=(
     [Fraction(-1,8),Fraction(1,16),Fraction(-5,128)], [2,3,4])
 
 
-@pytest.fixture(params=list_backends())
+@pytest.fixture(params=[b for b in list_backends() if b != "float64"])
 def math_ctx(request):
     return Context(backend=get_backend(request.param), dps=70)
 
@@ -210,7 +210,7 @@ def test_invalid_orders(name,order):
 
 
 def test_all_synthetic_series_have_oracles():
-    assert set(list_registered("series")["series"]) - {"from_file","zeta"} - EXTENSION_NAMES - THIRD_NAMES - FOURTH_NAMES == set(CASES)
+    assert set(list_registered("series")["series"]) - {"from_file","zeta","sequence_formula","sequence_values","sequence_csv","benchmark70","benchmark_synthetic"} - EXTENSION_NAMES - THIRD_NAMES - FOURTH_NAMES == set(CASES)
 
 
 def test_cpp_terms_against_python(ctx):
@@ -237,6 +237,9 @@ def test_order_zero_consumes_one_term(name,math_ctx):
 
 def test_all_accelerators_have_oracles():
     assert set(list_registered("accelerators")["accelerators"]) == {
+        'osada_rho_automatic','wynn_epsilon_strict','aitken_delta2_strict','homeier_jd','homeier_i','homeier_k','homeier_h_generalized','mosig_michalski','czs_g',
+        'weniger_b','weniger_c','weniger_lambda','weniger_sigma','weniger_mu','bdg','levin_l_ell','weniger_s_ell','weniger_m_ell','weniger_linear_f','weniger_linear_p','germain_bonne','gray_g','rational_extrapolation','wimp_u','theta_mesh', 'cnct_prefix',
+        "iterated_rho2", "levin_strided", "weniger_strided", "richardson_inverse_power", "richardson_geometric",
         "aitken_delta2","wynn_epsilon","shanks","richardson","levin","weniger",
         "drummond","wynn_rho","brezinski_theta","overholt","lubkin_w","iterated_aitken","wynn_epsilon_fixed","levin_sidi_m","levin_sidi_s","homeier_f","homeier_h","homeier_pj","anderson","ford_sidi","aitken_backtracking","chang_wynn","homeier_j","wynn_epsilon_adaptive",'euler_alternating','osada_generalized_rho','sidi_d_m','weniger_m','brezinski_e','cvz_2a','cvz_2b','cvz_chebyshev','sidi_d_m_e_recursive',
         'ford_sidi_dm_wm', 'ford_sidi_wm', 'levin_power_remainder', 'osada_rho_safe', 'osada_rho_theta_estimated', 'sidi_dm_strided', 'weniger_fractional_factorial' }

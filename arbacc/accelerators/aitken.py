@@ -28,6 +28,7 @@ class AitkenDelta2(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods, Cambridge University Press (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 15 (Delta-squared processes)', 'relation': 'literature_family', 'implementation_note': 'Aitken Delta^2 expression; exact triple window.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 27. https://arxiv.org/pdf/math/0306302
 
     name = "aitken_delta2"
     display_name = "aitd2"
@@ -84,12 +85,14 @@ class AitkenDelta2(AcceleratorBase):
         denominator = b.add(d2, s_k, ctx.dps)
 
         # Защита от деления на ноль.
-        if b.sign(denominator, ctx.dps) == 0:
+        fallback = b.sign(denominator, ctx.dps) == 0
+        if fallback:
             estimate = s_k
         else:
             ratio = b.div(numerator, denominator, ctx.dps)
             estimate = b.sub(s_k, ratio, ctx.dps)
 
         new_state = state.with_estimate(estimate)
+        new_state.extra["math_status"] = "fallback_zero_denominator" if fallback else "full_order"
         new_state.extra["partials"] = partials
         return new_state

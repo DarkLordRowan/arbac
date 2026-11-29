@@ -17,7 +17,7 @@ from statistics import median
 from typing import Any
 import mpmath as mp
 
-METRICS_SCHEMA_VERSION = 3
+METRICS_SCHEMA_VERSION = 4
 
 
 def number(value: Any):
@@ -247,6 +247,9 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
             "reference_failure": first.get("reference_failure"),
             "params_json": first.get("params_json"),
             "epsilon": str(epsilon),
+            "reference_kind": first.get("reference_kind"),
+            "reference_is_true_limit": (None if first.get("reference_is_true_limit") is None
+                                         else int(str(first["reference_is_true_limit"]).lower() == "true")),
             "reference_available": int(limit is not None),
             "n_accel_valid": len(accels), "n_baseline_valid": len(baseline),
             "n_points_invalid": invalid_points,
@@ -437,6 +440,16 @@ def aggregate_summaries(summaries: list[dict], group_by: list[str] | None = None
         data = dict(zip(group_by, key))
         data.update({
             "tasks": len(items), "cases": len(cases), "comparable": eligible,
+            "reference_kinds": ", ".join(sorted({str(x["reference_kind"]) for x in items
+                                                  if x.get("reference_kind")})) or None,
+            "cases_true_limit_reference": sum(any(x.get("reference_is_true_limit") == 1
+                                                    for x in case_items) for case_items in cases.values()),
+            "cases_surrogate_reference": sum(any(str(x.get("reference_kind") or "").startswith(
+                                                 "theoretical_repeller_surrogate")
+                                                 for x in case_items) for case_items in cases.values()),
+            "cases_unknown_reference_provenance": sum(all(x.get("reference_kind") is None
+                                                        for x in case_items) for case_items in cases.values()),
+
             "uncomparable_cases": len(cases) - eligible,
             "c1": c1, "c5": c5,
             "c1_share": c1 / eligible if eligible else None,

@@ -1,0 +1,534 @@
+{
+  "precision": {
+    "backend": "float64",
+    "dps": 15
+  },
+  "series": [
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_power025"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_power050"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_power075"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_power150"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_power250"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_zeta115"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_zeta150"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_zeta250"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_telescoping"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "P_rational_power"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_invlog_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_invlog_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_invlog_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_invlog_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_invlog_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_loglog_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_loglog_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_loglog_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_loglog_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "L_loglog_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_alt_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_alt_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_alt_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_alt_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_alt_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_log08"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_log099"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_atan099"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_leibniz"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "A_eta2"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_wave_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_wave_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_wave_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_wave_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_wave_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_fourier037"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_fourier111"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_fourier229"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_fourier_x093"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "O_fourier_cubic"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_06"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_07"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_twoexp_08"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_geometric095"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "E_partial_fraction"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_06"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_07"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_mix_08"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_fourier_first"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "M_fourier_second"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_plateau_01"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_plateau_02"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_plateau_03"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_jumps_04"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_jumps_05"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_jumps_06"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_spikes_07"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_spikes_08"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_modulated_09"
+      }
+    },
+    {
+      "type": "benchmark70",
+      "params": {
+        "case_id": "I_modulated_10"
+      }
+    }
+  ],
+  "accelerators": [
+    {
+      "type": "levin",
+      "params": {
+        "order": 2
+      },
+      "n_max": 100,
+      "shadow_stop": true,
+      "online_smoothing": {
+        "type": "trailing_median",
+        "window": 3
+      },
+      "jump_detection": {
+        "window": 9,
+        "factor": "10"
+      }
+    }
+  ],
+  "envelopes": [
+    {
+      "type": "range_band",
+      "params": {
+        "run_mode": "during",
+        "used_as": "stopping_criterion",
+        "window": 9,
+        "min_history": 20,
+        "confirm": 3
+      }
+    }
+  ],
+  "research": {
+    "epsilon": "1e-8",
+    "baseline_budget": 100,
+    "class_by_series_id": {
+      "benchmark70_caseP_power025": "power",
+      "benchmark70_caseP_power050": "power",
+      "benchmark70_caseP_power075": "power",
+      "benchmark70_caseP_power150": "power",
+      "benchmark70_caseP_power250": "power",
+      "benchmark70_caseP_zeta115": "power",
+      "benchmark70_caseP_zeta150": "power",
+      "benchmark70_caseP_zeta250": "power",
+      "benchmark70_caseP_telescoping": "power",
+      "benchmark70_caseP_rational_power": "power",
+      "benchmark70_caseL_invlog_01": "logarithmic",
+      "benchmark70_caseL_invlog_02": "logarithmic",
+      "benchmark70_caseL_invlog_03": "logarithmic",
+      "benchmark70_caseL_invlog_04": "logarithmic",
+      "benchmark70_caseL_invlog_05": "logarithmic",
+      "benchmark70_caseL_loglog_01": "logarithmic",
+      "benchmark70_caseL_loglog_02": "logarithmic",
+      "benchmark70_caseL_loglog_03": "logarithmic",
+      "benchmark70_caseL_loglog_04": "logarithmic",
+      "benchmark70_caseL_loglog_05": "logarithmic",
+      "benchmark70_caseA_alt_01": "alternating",
+      "benchmark70_caseA_alt_02": "alternating",
+      "benchmark70_caseA_alt_03": "alternating",
+      "benchmark70_caseA_alt_04": "alternating",
+      "benchmark70_caseA_alt_05": "alternating",
+      "benchmark70_caseA_log08": "alternating",
+      "benchmark70_caseA_log099": "alternating",
+      "benchmark70_caseA_atan099": "alternating",
+      "benchmark70_caseA_leibniz": "alternating",
+      "benchmark70_caseA_eta2": "alternating",
+      "benchmark70_caseO_wave_01": "oscillatory",
+      "benchmark70_caseO_wave_02": "oscillatory",
+      "benchmark70_caseO_wave_03": "oscillatory",
+      "benchmark70_caseO_wave_04": "oscillatory",
+      "benchmark70_caseO_wave_05": "oscillatory",
+      "benchmark70_caseO_fourier037": "oscillatory",
+      "benchmark70_caseO_fourier111": "oscillatory",
+      "benchmark70_caseO_fourier229": "oscillatory",
+      "benchmark70_caseO_fourier_x093": "oscillatory",
+      "benchmark70_caseO_fourier_cubic": "oscillatory",
+      "benchmark70_caseE_twoexp_01": "exponential_sums",
+      "benchmark70_caseE_twoexp_02": "exponential_sums",
+      "benchmark70_caseE_twoexp_03": "exponential_sums",
+      "benchmark70_caseE_twoexp_04": "exponential_sums",
+      "benchmark70_caseE_twoexp_05": "exponential_sums",
+      "benchmark70_caseE_twoexp_06": "exponential_sums",
+      "benchmark70_caseE_twoexp_07": "exponential_sums",
+      "benchmark70_caseE_twoexp_08": "exponential_sums",
+      "benchmark70_caseE_geometric095": "exponential_sums",
+      "benchmark70_caseE_partial_fra_": "exponential_sums",
+      "benchmark70_caseM_mix_01": "mixed",
+      "benchmark70_caseM_mix_02": "mixed",
+      "benchmark70_caseM_mix_03": "mixed",
+      "benchmark70_caseM_mix_04": "mixed",
+      "benchmark70_caseM_mix_05": "mixed",
+      "benchmark70_caseM_mix_06": "mixed",
+      "benchmark70_caseM_mix_07": "mixed",
+      "benchmark70_caseM_mix_08": "mixed",
+      "benchmark70_caseM_fourier_first": "mixed",
+      "benchmark70_caseM_fourier_second": "mixed",
+      "benchmark70_caseI_plateau_01": "irregular",
+      "benchmark70_caseI_plateau_02": "irregular",
+      "benchmark70_caseI_plateau_03": "irregular",
+      "benchmark70_caseI_jumps_04": "irregular",
+      "benchmark70_caseI_jumps_05": "irregular",
+      "benchmark70_caseI_jumps_06": "irregular",
+      "benchmark70_caseI_spikes_07": "irregular",
+      "benchmark70_caseI_spikes_08": "irregular",
+      "benchmark70_caseI_modulated_09": "irregular",
+      "benchmark70_caseI_modulated_10": "irregular"
+    }
+  }
+}

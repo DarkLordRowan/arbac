@@ -173,6 +173,7 @@ class FordSidiDMWM(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Ford & Sidi, An algorithm for a generalization of the Richardson extrapolation process, SIAM J. Numer. Anal. 24 (1987), 1212-1232', 'url': 'https://doi.org/10.1137/0724080', 'locator': 'appendix B', 'relation': 'literature_family', 'implementation_note': 'Ford-Sidi d example via W^(m) recursion.'}
+    # Defining system: Sidi (2003), Eq. (6.2.3), https://doi.org/10.1017/CBO9780511546815
     name=display_name='ford_sidi_dm_wm'
     PARAM_SPEC={
         'order':{'type':'int','default':3,'min':0,'short':'k'},

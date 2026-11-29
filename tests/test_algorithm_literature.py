@@ -39,7 +39,8 @@ def test_all_accelerators_have_scientific_provenance():
 
 def test_sidi_attribution_is_not_claimed_as_verified():
     records={name:data for _,_,name,data in all_registrations()}
-    assert records['levin_sidi_s']['relation']=='attribution_pending'
+    assert records['levin_sidi_s']['relation']=='legacy_name'
+    assert records['levin_sidi_s']['locator'].startswith('Eq. (8.2-7)')
     assert 'Weniger' in records['levin_sidi_s']['implementation_note']
     assert records['levin_sidi_m']['relation']=='legacy_name'
     assert records['weniger_m']['relation']=='alias'

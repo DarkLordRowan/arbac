@@ -20,6 +20,7 @@ from PyQt6.QtCore import Qt
 
 from gui.view_mode.data_loader import (
     AccelData, estimate_floats, load_filter_values,
+    iteration_n_used_map, map_k_values_to_n_used,  # ARBAC_GUI_M_AXIS_V4
 )
 from gui.view_mode.tabs._base_plot import BasePlotTab
 from gui.view_mode.tabs._palette import (
@@ -32,7 +33,7 @@ class OverviewTab(BasePlotTab):
     """Вкладка общего графика."""
 
     DEFAULT_TITLE = "Overview"
-    X_LABEL = "Шаг n"
+    X_LABEL = "Число использованных членов m"
     Y_LABEL = "Значение последовательности"
     DEFAULT_SCALE = "linear"
 
@@ -89,7 +90,7 @@ class OverviewTab(BasePlotTab):
             if show_exact and raw.get("exact_sum"):
                 try:
                     exact_lines.append(
-                        (exact_label(label), float(raw["exact_sum"]))
+                        (exact_label(label, raw.get("reference_kind")), float(raw["exact_sum"]))  # RUMP_GUI_REFERENCE_FIX_V2
                     )
                 except (ValueError, TypeError):
                     pass
@@ -117,7 +118,7 @@ class OverviewTab(BasePlotTab):
                     color=color, symbol="o", size=12,
                     tooltip=(
                         f"STOP: {alabel}\n"
-                        f"k={xs[-1]}, n_used={data.n_used}\n"
+                        f"m={xs[-1]} (взято исходных членов), итог n_used={data.n_used}\n"
                         f"estimate={data.estimate}\n"
                         f"stopped_by={data.stopped_by}"
                     ),
@@ -126,7 +127,7 @@ class OverviewTab(BasePlotTab):
             if show_exact and data.exact_sum:
                 try:
                     exact_lines.append(
-                        (exact_label(data.series_id), float(data.exact_sum))
+                        (exact_label(data.series_id, data.reference_kind), float(data.exact_sum))
                     )
                 except (ValueError, TypeError):
                     pass
@@ -160,6 +161,7 @@ class OverviewTab(BasePlotTab):
             xs_f, ys_f = load_filter_values(
                 root, data.series_id, data.noise_id,
                 data.accel_id, fname,
+                k_to_n_used=iteration_n_used_map(data),
             )
             if not xs_f:
                 continue
@@ -190,33 +192,43 @@ class OverviewTab(BasePlotTab):
 
             if upper and idxs:
                 n = min(len(upper), len(idxs))
-                self._add_line(
+                ms, vals = map_k_values_to_n_used(data, idxs[:n], upper[:n])
+                if ms:
+                    self._add_line(
                     label=f"{elabel} (upper)",
-                    xs=idxs[:n], ys=upper[:n],
+                    xs=ms, ys=vals,
                     color=color, width=1, style=Qt.PenStyle.DotLine,
                 )
             if lower and idxs:
                 n = min(len(lower), len(idxs))
-                self._add_line(
+                ms, vals = map_k_values_to_n_used(data, idxs[:n], lower[:n])
+                if ms:
+                    self._add_line(
                     label=f"{elabel} (lower)",
-                    xs=idxs[:n], ys=lower[:n],
+                    xs=ms, ys=vals,
                     color=color, width=1, style=Qt.PenStyle.DotLine,
                 )
 
             # Маркер suggested_stop_at.
             sug = env_data.get("envelope", {}).get("suggested_stop_at")
-            if sug is not None and 0 <= sug < len(xs):
+            try:
+                suggested_m = (iteration_n_used_map(data).get(int(sug))
+                               if sug is not None else None)
+            except (TypeError, ValueError):
+                suggested_m = None
+            if suggested_m is not None and suggested_m in xs:
+                stop_pos = xs.index(suggested_m)
                 comp = env_data.get("comparison", {})
                 tip_lines = [
                     f"ENVELOPE: {elabel}",
-                    f"suggested_stop_at = k={sug}",
+                    f"suggested_stop_at: k={sug}, m={suggested_m}",
                 ]
                 if comp.get("envelope_was_right") is not None:
                     tip_lines.append(f"was_right = {comp['envelope_was_right']}")
                 if comp.get("digits_lost") is not None:
                     tip_lines.append(f"digits_lost = {comp['digits_lost']}")
                 self._add_marker(
-                    x=xs[sug], y=ys[sug],
+                    x=xs[stop_pos], y=ys[stop_pos],
                     color=color, symbol="t", size=14,
                     tooltip="\n".join(tip_lines),
                 )

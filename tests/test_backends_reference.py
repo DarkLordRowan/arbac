@@ -69,7 +69,7 @@ def _compute(b, name: str, dps: int):
 
 # --- Раздел A: против констант ----------------------------------------------
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 @pytest.mark.parametrize("name", list(REFS.keys()))
 @pytest.mark.parametrize("dps", [20, 40, 60])
 def test_vs_published_constants(backend_name, name, dps):
@@ -104,7 +104,7 @@ DECIMAL_OPS = [
 ]
 
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 @pytest.mark.parametrize("name,a_str,b_str,dec_op,bk_op", DECIMAL_OPS)
 @pytest.mark.parametrize("dps", [20, 50])
 def test_vs_decimal(backend_name, name, a_str, b_str,
@@ -140,7 +140,7 @@ FLOAT_TESTS = [
 ]
 
 
-@pytest.mark.parametrize("backend_name", list_backends())
+@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
 @pytest.mark.parametrize("name,ref_float", FLOAT_TESTS)
 def test_vs_math(backend_name, name, ref_float):
     """

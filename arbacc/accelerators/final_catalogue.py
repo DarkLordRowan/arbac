@@ -21,6 +21,7 @@ class ChangWynn(_FixedOrder):
         b,d,n,k=ctx.backend,ctx.dps,state.iteration,self.order
         s=_partials(source,state,ctx,self.required_input(state))
         estimate=s[-1]
+        achieved=0
         if not k:estimate=s[n]
         else:
             values=s[n:n+2*k+2]
@@ -36,7 +37,7 @@ class ChangWynn(_FixedOrder):
                     value=b.sub(values[j+1],b.div(b.mul(b.mul(a,c,d),right,d),denominator,d),d)
                     factor=b.div(b.mul(left,right,d),denominator,d)
                 row.append(value);factors.append(factor)
-            if row[0] is not None:estimate=row[0]
+            if row[0] is not None:estimate=row[0];achieved=1
             for column in range(2,2*k):
                 following=[]
                 for j in range(len(row)-1):
@@ -48,13 +49,17 @@ class ChangWynn(_FixedOrder):
                             value=b.add(previous[j+1],b.div(coefficient,difference,d),d)
                     following.append(value)
                 previous,row=row,following
-                if (column+1)%2==0 and row[0] is not None:estimate=row[0]
-        result=state.with_estimate(estimate);result.extra['partials']=s
+                if (column+1)%2==0 and row[0] is not None:estimate=row[0];achieved=(column+1)//2
+        result=state.with_estimate(estimate);result.extra.update(partials=s,requested_order=k,achieved_order=achieved,math_status="identity_order_zero" if not k else "full_order" if achieved==k else "fallback_lower_order" if achieved else "fallback_raw")
         return result
 
 
+from ._homeier_inputs import HomeierInputs
+from arbacc.core.numeric_expression import numeric_expression
+from arbacc.core.user_numeric import NumericInput,input_specs
+
 @register('accelerators','homeier_j')
-class HomeierJ(Levin):
+class HomeierJ(HomeierInputs):
     """Generalized differences Delta/delta, Homeier (2000), (33),(94).
 
     https://arxiv.org/pdf/math/0005209. Constant delta gives Drummond;
@@ -65,12 +70,13 @@ class HomeierJ(Levin):
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Homeier, Scalar Levin-Type Sequence Transformations (2000)', 'url': 'https://arxiv.org/abs/math/0005209', 'locator': 'Eqs. (33), (94)', 'relation': 'literature_family', 'implementation_note': 'Generalized J difference construction.'}
     name=display_name='homeier_j'
-    PARAM_SPEC={**Levin.PARAM_SPEC,
+    PARAM_SPEC={**HomeierInputs.PARAM_SPEC,
         'max_order':{'type':'int','default':30,'min':1,'short':'max'},
         'safeguard':{'type':'str','default':'1e-12','short':'safe'},
         'delta_mode':{'type':'enum','values':['constant','pochhammer','power'],'default':'constant','short':'delta'},
         'delta_shift':{'type':'str','default':'2','short':'shift'},
-        'delta_power':{'type':'int','default':2,'min':1,'short':'power'}}
+        'delta_power':{'type':'int','default':2,'min':1,'short':'power'},
+        **input_specs('delta')}
 
     def __init__(self,params=None):
         super().__init__(params)
@@ -79,11 +85,16 @@ class HomeierJ(Levin):
         for x in (self.max_order,self.power):
             if isinstance(x,bool) or not isinstance(x,int) or x<1:raise ValueError('max_order and delta_power must be positive integers')
         if self.order>self.max_order:raise ValueError('order exceeds max_order')
+        self.delta_input=NumericInput(self.params,'delta')
         self.mode=self.params.get('delta_mode','constant')
         if self.mode not in self.PARAM_SPEC['delta_mode']['values']:raise ValueError('unknown delta mode')
 
     def delta(self,index,level,ctx):
         b,d=ctx.backend,ctx.dps
+        if self.delta_input:
+            value=self.delta_input.at(index,ctx,k=ctx.number(level),beta=self.beta(ctx))
+            if b.sign(value,d)==0:raise ArithmeticError('custom delta zero or unresolved')
+            return value
         if self.mode=='constant':return ctx.number(1)
         z=b.add(b.add(ctx.number(index),self.beta(ctx),d),b.mul(ctx.number(self.params.get('delta_shift','2')),ctx.number(level),d),d)
         divisor=b.mul(z,b.add(z,ctx.number(1),d),d) if self.mode=='pochhammer' else b.pow(z,ctx.number(self.power),d)
@@ -98,7 +109,8 @@ class HomeierJ(Levin):
             raise ValueError('safeguard must be finite and in [0,1)')
         if not b.is_finite(shift,d) or b.sign(shift,d)<0:raise ValueError('delta_shift must be finite and nonnegative')
         s=_partials(source,state,ctx,n+k+1);estimate=s[n+k]
-        if not k:estimate=s[n]
+        status="fallback_invalid_remainder"
+        if not k:estimate=s[n];status="identity_order_zero"
         else:
             num,den,bound=[],[],[]
             for i in range(n,n+k+1):
@@ -111,9 +123,11 @@ class HomeierJ(Levin):
                         delta=self.delta(n+j,level,ctx)
                         for row in (num,den):row[j]=b.div(b.sub(row[j+1],row[j],d),delta,d)
                         bound[j]=b.div(b.add(bound[j+1],bound[j],d),b.abs_val(delta,d),d)
+                status="fallback_safeguard"
                 if b.sign(b.sub(b.abs_val(den[0],d),b.mul(safe,bound[0],d),d),d)>0:
                     estimate=b.div(num[0],den[0],d)
-        result=state.with_estimate(estimate);result.extra['partials']=s
+                    status="full_order"
+        result=state.with_estimate(estimate);result.extra.update(partials=s,math_status=status)
         return result
 
 
@@ -189,6 +203,7 @@ class WynnEpsilonAdaptive(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Wynn, On a device for computing the e_m(S_n) transformation, MTAC 10 (1956), 91-96', 'url': 'https://doi.org/10.2307/2002183', 'locator': 'epsilon recursion; see also DLMF 3.9(iv)', 'relation': 'local_variant', 'implementation_note': 'Adaptive selection of available even columns is local stability policy.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 23. https://arxiv.org/pdf/math/0306302
     name=display_name='wynn_epsilon_adaptive'
     PARAM_SPEC={**_FixedOrder.PARAM_SPEC,
         'irregularity_threshold':{'type':'str','default':'1e-4','short':'irreg'},
@@ -206,5 +221,5 @@ class WynnEpsilonAdaptive(_FixedOrder):
             raise ValueError('tolerance must be finite and in (0,1)')
         s=_partials(source,state,ctx,self.required_input(state))
         estimate,stats=condensed_epsilon(s[n:n+2*self.order+1],ctx,threshold,tolerance)
-        result=state.with_estimate(estimate);result.extra.update(partials=s,adaptive=stats)
+        result=state.with_estimate(estimate);result.extra.update(partials=s,adaptive=stats,adaptive_policy='local_qelg_style',requested_order=self.order)
         return result

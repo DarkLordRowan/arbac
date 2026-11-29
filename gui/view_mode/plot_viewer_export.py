@@ -156,6 +156,7 @@ def build_plot_viewer_data(
     )
 
     return {
+        "x_axis": "n_used",  # ARBAC_GUI_M_AXIS_V4
         "grid": {"type": grid_type, "log_linthresh": log_linthresh},
         "bounds": {
             "x_min": x_min, "x_max": x_max,

@@ -19,6 +19,7 @@ class SidiDMRecursiveE(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods: Theory and Applications (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'section 6.2', 'relation': 'implementation_variant', 'implementation_note': 'Alternative E-recursive elimination for the same d^(m) system; not a new method.'}
+    # Defining system: Sidi (2003), Eq. (6.2.3), https://doi.org/10.1017/CBO9780511546815
     name=display_name='sidi_d_m_e_recursive'
     PARAM_SPEC={
         'order':{'type':'int','min':0,'default':2,'short':'N'},

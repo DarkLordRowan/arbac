@@ -23,6 +23,8 @@
 """
 
 from __future__ import annotations
+import hashlib
+import json
 from typing import Any
 
 from arbacc.core.registry import get
@@ -65,6 +67,10 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     # noise опциональна — если пусто, подставим implicit none.
 
     precisions = expand_all([config.get("precision", {})])
+    from arbacc.precision import list_backends
+    for prec in precisions:
+        if prec.get('backend','mpmath')=='float64' and (prec.get('dps')!=15 or prec.get('rounding','nearest')!='nearest'):
+            errors.append('float64 requires dps=15 and rounding=nearest')
     series_list = expand_all(config.get("series", []))
 
     # Нормализация exact_sum: переносим из верхнего уровня в params.
@@ -155,6 +161,22 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                     if "stopping_mode" not in accel_stripped:
                         accel_stripped["stopping_mode"] = DEFAULT_STOPPING_MODE
 
+                    scope = {"series":series_id, "noise":noise_id, "accelerator":accel_id, "accel":accel_id}
+                    merged_env = _merge(
+                        [e for e in env_global if matches(e.get("applies_to"),scope)],
+                        [e for e in expand_all(accel.get("envelopes", [])) if matches(e.get("applies_to"),scope)],
+                        "envelopes",
+                    )
+
+                    online = [dict(type=e["type"], params=_params_of(e)) for e in merged_env
+                              if _params_of(e).get("run_mode") == "during" and _is_valid("envelopes", e)]
+                    if online:
+                        encoded = json.dumps(online, sort_keys=True).encode()
+                        accel_id += "_env" + hashlib.sha256(encoded).hexdigest()[:12]
+                        accel_stripped["online_envelopes"] = online
+
+                    policy={k:accel_stripped[k] for k in ('shadow_stop','online_smoothing','jump_detection') if accel_stripped.get(k)}
+                    if policy:accel_id += '_policy'+hashlib.sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()[:12]
                     accel_task = {
                         "kind": "accel",
                         "precision": prec,
@@ -176,12 +198,6 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         expand_all(accel.get("postprocess", [])),
                         "postprocess",
                     )
-                    merged_env = _merge(
-                        env_global,
-                        expand_all(accel.get("envelopes", [])),
-                        "envelopes",
-                    )
-
                     for pp in merged_pp:
                         if not _is_valid("postprocess", pp):
                             continue
@@ -207,6 +223,8 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         })
 
                     for env in merged_env:
+                        if _params_of(env).get("run_mode") == "during":
+                            continue
                         if not _is_valid("envelopes", env):
                             continue
                         env_id = node_id(

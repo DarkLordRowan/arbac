@@ -13,7 +13,7 @@ from arbacc.accelerators.direct import _FixedOrder,_partials
 class Overholt(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 22 (Overholt transformation)', 'relation': 'literature_family', 'implementation_note': 'Overholt transformation; check window indexing against original.'}
+    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'section 22.1, p. 390 (Overholt transformation)', 'relation': 'literature_family', 'implementation_note': 'Overholt transformation; check window indexing against original.'}
     name=display_name='overholt'
 
     def required_input(self,state):
@@ -23,6 +23,7 @@ class Overholt(_FixedOrder):
         b,d,n,k=ctx.backend,ctx.dps,state.iteration,self.order
         sums=_partials(source,state,ctx,self.required_input(state))
         values=sums[n:n+k+1]
+        fallback=False
         for level in range(1,k+1):
             following=[]
             for j in range(len(values)-1):
@@ -33,10 +34,12 @@ class Overholt(_FixedOrder):
                 if b.sign(denominator,d)!=0:
                     numerator=b.sub(b.mul(left,values[j+1],d),b.mul(right,values[j],d),d)
                     value=b.div(numerator,denominator,d)
+                else:
+                    fallback=True
                 following.append(value)
             values=following
         result=state.with_estimate(values[0])
-        result.extra['partials']=sums
+        result.extra.update(partials=sums, math_status='fallback_intermediate' if fallback else 'full_order' if self.order else 'identity_order_zero')
         return result
 
 
@@ -45,6 +48,7 @@ class LubkinW(_FixedOrder):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989/2003)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 10.3 (Lubkin W / theta_2 context)', 'relation': 'literature_family', 'implementation_note': 'W transform; equivalent theta_2 rational expression in this implementation.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 79. https://arxiv.org/pdf/math/0306302
     name=display_name='lubkin_w'
 
     def required_input(self,state):
@@ -54,6 +58,7 @@ class LubkinW(_FixedOrder):
         b,d,n=ctx.backend,ctx.dps,state.iteration
         sums=_partials(source,state,ctx,self.required_input(state))
         values=sums[n:n+3*self.order+1]
+        fallback=False
         for _ in range(self.order):
             following=[]
             for j in range(len(values)-3):
@@ -66,8 +71,10 @@ class LubkinW(_FixedOrder):
                 value=values[j+1]
                 if b.sign(denominator,d)!=0:
                     value=b.sub(value,b.div(b.mul(d1,left,d),denominator,d),d)
+                else:
+                    fallback=True
                 following.append(value)
             values=following
         result=state.with_estimate(values[0])
-        result.extra['partials']=sums
+        result.extra.update(partials=sums, math_status='fallback_intermediate' if fallback else 'full_order' if self.order else 'identity_order_zero')
         return result

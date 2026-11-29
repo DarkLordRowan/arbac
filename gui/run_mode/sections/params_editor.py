@@ -90,7 +90,7 @@ class ParamsEditor(QWidget):
 
         # Метка — только имя (+ '*' для обязательных).
         # Всё остальное — в tooltip.
-        label_text = name + (" *" if is_required else "")
+        label_text = ("exact_sum [manual override]" if name == "exact_sum" else name) + (" *" if is_required else "")  # RUMP_GUI_REFERENCE_FIX_V2
 
         label = QLabel(label_text)
         if is_required:
@@ -116,6 +116,9 @@ class ParamsEditor(QWidget):
         if spec.get("hint"):
             tooltip_lines.append("")
             tooltip_lines.append(spec["hint"])
+        if name == "exact_sum":
+            tooltip_lines.append("Leave blank for automatic reference; manual input overrides the mathematical reference.")
+            tooltip_lines.append("For Rump 1/2/4, the automatic reference is a repeller, not a true limit.")
         tip = "\n".join(tooltip_lines)
 
         label.setToolTip(tip)
@@ -186,7 +189,8 @@ class ParamsEditor(QWidget):
                 text = w.text().strip()
                 if text == "":
                     continue
-                out[name] = _parse_value(text)
+                literal=(name.endswith(('_expression','_values','_csv','_column')) or name in ('expression','values','path','column','angles','real_roots','exact_sum') or (self._type_name=='benchmark_synthetic' and self._spec.get(name,{}).get('type')=='str'))
+                out[name] = text if literal else _parse_value(text)
         return out
 
     def from_dict(self, params: dict):

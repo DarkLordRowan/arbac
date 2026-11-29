@@ -30,7 +30,7 @@ import math
 
 from PyQt6.QtCore import Qt
 
-from gui.view_mode.data_loader import AccelData
+from gui.view_mode.data_loader import AccelData, iteration_n_used_map  # ARBAC_GUI_M_AXIS_V4
 from gui.view_mode.tabs._base_plot import (
     BasePlotTab, _to_symlog, _from_symlog,
 )
@@ -43,7 +43,7 @@ class ResidualTab(BasePlotTab):
     """Вкладка точности (residual)."""
 
     DEFAULT_TITLE = "Residual"
-    X_LABEL = "Шаг n"
+    X_LABEL = "Число использованных членов m"
     Y_LABEL = "Residual (symlog10)"
     DEFAULT_SCALE = "symlog10"
 
@@ -213,7 +213,7 @@ class ResidualTab(BasePlotTab):
                         color=color, symbol="o", size=12,
                         tooltip=(
                             f"STOP: {accel_label(data)}\n"
-                            f"k={xs_iter[-1]}, n_used={data.n_used}\n"
+                            f"m={xs_iter[-1]} (взято исходных членов), итог n_used={data.n_used}\n"
                             f"diff={ys_iter[-1]:.4g}"
                         ),
                     )
@@ -307,7 +307,13 @@ class ResidualTab(BasePlotTab):
                 continue
             if y is None or not math.isfinite(y):
                 continue
-            xs.append(int(rec.get("k", len(xs))))
+            try:
+                m = int(rec["n_used"])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if m < 1:
+                continue
+            xs.append(m)
             ys.append(y)
         return xs, ys
 
@@ -350,6 +356,7 @@ class ResidualTab(BasePlotTab):
             return []
 
         all_rx = []
+        m_by_k = iteration_n_used_map(data)
         for env_name in data.envelopes.keys():
             upper = data.envelope_upper.get(env_name, [])
             lower = data.envelope_lower.get(env_name, [])
@@ -358,10 +365,16 @@ class ResidualTab(BasePlotTab):
                 continue
             env_params = data.envelopes.get(env_name, {}).get("params", {}) or {}
             env_label = envelope_label(data, env_name, env_params)
+            mapped_idxs = []
+            for k in idxs:
+                try:
+                    mapped_idxs.append(m_by_k.get(int(k)))
+                except (ValueError, TypeError):
+                    mapped_idxs.append(None)
 
             n = min(len(upper), len(idxs))
             rx_u, ry_u = self._env_tf(
-                ctx, exact, dps, idxs[:n], upper[:n], mode, use_abs,
+                ctx, exact, dps, mapped_idxs[:n], upper[:n], mode, use_abs,
             )
             if rx_u:
                 self._add_line(
@@ -374,7 +387,7 @@ class ResidualTab(BasePlotTab):
             if lower:
                 n = min(len(lower), len(idxs))
                 rx_l, ry_l = self._env_tf(
-                    ctx, exact, dps, idxs[:n], lower[:n], mode, use_abs,
+                    ctx, exact, dps, mapped_idxs[:n], lower[:n], mode, use_abs,
                 )
                 if rx_l:
                     self._add_line(
@@ -388,6 +401,8 @@ class ResidualTab(BasePlotTab):
     def _env_tf(self, ctx, exact, dps, idxs, values, mode, use_abs):
         xs, ys = [], []
         for k, v in zip(idxs, values):
+            if k is None:
+                continue  # cannot infer consumed terms from missing iteration
             try:
                 est = ctx.number(v)
                 y = self._compute_y(ctx, est, exact, dps, mode, use_abs)

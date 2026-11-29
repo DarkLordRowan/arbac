@@ -88,8 +88,8 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
             stopping.append(SCls(params=spec.get("params", {})))
         stopping_mode = task["accelerator"].get("stopping_mode", "any")
 
-        # 6. Online envelopes — пока не поддерживаются в accel.
-        online_envelopes: list = []
+        online_envelopes = [get("envelopes", spec["type"])(params=spec["params"])
+                            for spec in task["accelerator"].get("online_envelopes", [])]
 
         # 7. n_max.
         n_max = int(task["accelerator"].get("n_max", 100000))
@@ -103,9 +103,11 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
             online_envelopes=online_envelopes,
             ctx=ctx,
             n_max=n_max,
+            **{k:task["accelerator"][k] for k in ("shadow_stop","online_smoothing","jump_detection") if k in task["accelerator"]},
         )
         result.meta['source_kind']=getattr(source,'kind','terms')
         result.meta['reference_kind']=getattr(series,'reference_kind','ordinary_sum')
+        result.meta['reference_is_true_limit']=getattr(series,'reference_is_true_limit',None)
         result.exact_sum = series.exact_sum(ctx)
         if result.exact_sum is not None and result.estimate is not None:
             result.digits_gained = digits_gained(

@@ -43,6 +43,7 @@ class BrezinskiE(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Fdil, Some results on convergence acceleration for the E-algorithm, Applicationes Mathematicae 24(4) (1997)', 'url': 'https://matwbn.icm.edu.pl/ksiazki/zm/zm24/zm2443.pdf', 'locator': 'section 1 recurrence', 'relation': 'model_assisted', 'implementation_note': 'Requires explicit auxiliary/error basis; compare separately from black-box methods.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 18. https://arxiv.org/pdf/math/0306302
     name=display_name='brezinski_e'
     PARAM_SPEC={
         'order':{'type':'int','min':1,'default':2,'short':'k'},

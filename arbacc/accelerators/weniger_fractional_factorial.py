@@ -5,6 +5,7 @@ For delta=1 the model reduces to the usual inverse rising-factorial
 family. Fractional delta is a new explicit generalization, NOT an
 attribution of this fractional variant to Weniger (1989).
 """
+from ._dense_solver import SOLVER_PARAM
 from arbacc.core.accelerator import AcceleratorBase
 from arbacc.core.registry import register
 from arbacc.accelerators.direct import Levin
@@ -16,9 +17,11 @@ class WenigerFractionalFactorial(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'inverse-power and inverse-factorial Levin-type constructions', 'relation': 'local_extension', 'implementation_note': 'Fractional step in inverse-factorial basis is local generalization, not published Weniger formula.'}
+    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 55. https://arxiv.org/pdf/math/0306302
     name=display_name='weniger_fractional_factorial'
     PARAM_SPEC={**Levin.PARAM_SPEC,
         'factorial_step':{'type':'str','default':'0.5','short':'delta'},
+        'solver':SOLVER_PARAM,
         'pivot_tol':{'type':'str','default':'auto','short':'tol'}}
     def __init__(self,params=None):
         super().__init__(params)

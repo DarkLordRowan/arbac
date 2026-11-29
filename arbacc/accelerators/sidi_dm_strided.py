@@ -5,11 +5,12 @@ This is a new sampling variant of the existing direct d^(m) implementation,
 not a new fundamental mathematical transform.
 """
 from math import comb
+from ._dense_solver import SOLVER_PARAM
 from arbacc.core.accelerator import AcceleratorBase
 from arbacc.core.registry import register
 from arbacc.core.stream import extend_partials
 from arbacc.accelerators.sidi_d_m import _orders
-from arbacc.accelerators._generalized_models import solve_linear
+from arbacc.accelerators._generalized_models import model_estimate
 
 
 @register('accelerators','sidi_dm_strided')
@@ -17,6 +18,7 @@ class SidiDMStrided(AcceleratorBase):
 
     # Bibliographic provenance, not a claim of numerical equivalence.
     LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods: Theory and Applications (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'section 6.2', 'relation': 'local_variant', 'implementation_note': 'Nonuniform R_l sampling extension of the defining d^(m) system.'}
+    # Defining system: Sidi (2003), Eq. (6.2.3), https://doi.org/10.1017/CBO9780511546815
     name=display_name='sidi_dm_strided'
     PARAM_SPEC={
         'order':{'type':'int','default':3,'min':0,'short':'k'},
@@ -24,6 +26,7 @@ class SidiDMStrided(AcceleratorBase):
         'alpha':{'type':'str','default':'0','short':'alpha'},
         'orders':{'type':'str','default':'','short':'orders'},
         'stride':{'type':'int','default':1,'min':1,'short':'stride'},
+        'solver':SOLVER_PARAM,
         'pivot_tol':{'type':'str','default':'auto','short':'tol'},
     }
     def __init__(self,params=None):
@@ -68,7 +71,7 @@ class SidiDMStrided(AcceleratorBase):
                     power=b.mul(power,inv,d)
             if len(row)!=k+1:raise RuntimeError('incorrect Sidi d^(m) basis length')
             rows.append(row);A.append(partials[R-1])
-        answer=solve_linear(rows,A,ctx,self.params.get('pivot_tol','auto'))[0]
+        answer=model_estimate(rows,A,ctx,self.params)
         out=state.with_estimate(answer)
         out.extra.update(partials=partials,math_status='full_order',achieved_order=k,m=self.m,stride=self.stride,
                          model_family='Sidi d^(m) strided')

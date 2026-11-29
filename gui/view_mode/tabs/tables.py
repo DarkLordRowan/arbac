@@ -85,10 +85,22 @@ class TablesTab(QWidget):
             self._set_summary_visible(False)
 
         first = tasks[0]
-        self._detail_label.setText(
+        # RUMP_GUI_REFERENCE_FIX_V2: describe the mathematical target of |diff|.
+        kind = str(first.reference_kind or "")
+        if kind.startswith("theoretical_repeller_surrogate"):
+            ref_note = " [beta reference; NO true limit]"
+        elif kind == "exact_arithmetic_sequence_limit":
+            ref_note = " [mathematical true limit]"
+        elif kind.startswith("user_supplied_reference"):
+            ref_note = " [manual reference: unverified]"
+        elif kind.startswith("unknown_"):
+            ref_note = " [saved reference: provenance unknown]"
+        else:
+            ref_note = ""
+        self._detail_label.setText((
             f"Detail: {first.short_label} (первая из {len(tasks)})"
             if len(tasks) > 1 else f"Detail: {first.short_label}"
-        )
+        ) + ref_note)
         self._fill_values(first)
         self._fill_errors(first)
         self._fill_events(first)
