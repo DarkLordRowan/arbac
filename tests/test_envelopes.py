@@ -15,6 +15,7 @@ def trajectory(ctx):
     Значения: 1 + 0.1*sin(k) / (k+1).
     """
     import math
+
     b = ctx.backend
     out = []
     for k in range(100):
@@ -28,8 +29,7 @@ def trajectory(ctx):
 def test_envelope_runs(env_name, used_as, trajectory, ctx):
     """Огибающая работает в обоих режимах used_as."""
     Cls = get("envelopes", env_name)
-    env = Cls(params={"window": 11, "threshold": 0.5,
-                      "min_history": 20, "used_as": used_as})
+    env = Cls(params={"window": 11, "threshold": 0.5, "min_history": 20, "used_as": used_as})
     for v in trajectory:
         env.push(v)
     result = env.result()

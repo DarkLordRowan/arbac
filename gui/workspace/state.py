@@ -31,6 +31,7 @@ class AppState:
         preview_data        — AccelData последнего предпросмотра
         saved_data          — AccelData последнего сохранённого Run
     """
+
     current_config_path: Path | None = None
     last_output_root: Path | None = None
     config_dict: dict = field(default_factory=dict)

@@ -14,7 +14,10 @@ import sys
 from PyQt6.QtWidgets import QApplication
 
 from gui.common.log import (
-    setup_logging, install_excepthook, get_logger, get_session_dir,
+    setup_logging,
+    install_excepthook,
+    get_logger,
+    get_session_dir,
 )
 
 

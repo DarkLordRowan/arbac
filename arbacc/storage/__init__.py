@@ -19,13 +19,16 @@ from pathlib import Path
 from typing import Any
 
 from arbacc.storage.jsonl import (
-    write_jsonl, read_jsonl, stream_to_jsonl,
+    write_jsonl,
+    read_jsonl,
+    stream_to_jsonl,
 )
 from arbacc.storage.manifest import build_manifest
 from arbacc.storage.save import save_series, save_noise
 
 
 # --- Сохранение -----------------------------------------------------
+
 
 def save_iterations(
     path_stem: Path,
@@ -45,13 +48,17 @@ def save_iterations(
         путь к записанному файлу.
     """
     from arbacc.settings import STORAGE_FORMAT, STORAGE_PARQUET_COMPRESSION
+
     fmt = fmt or STORAGE_FORMAT
 
     if fmt == "parquet":
         from arbacc.storage.parquet import write_iterations_parquet
+
         p = path_stem.with_suffix(".parquet")
         write_iterations_parquet(
-            p, rows, compression=STORAGE_PARQUET_COMPRESSION,
+            p,
+            rows,
+            compression=STORAGE_PARQUET_COMPRESSION,
         )
         return p
 
@@ -74,13 +81,17 @@ def save_values(
     Сохраняет values (после фильтра) в выбранном формате.
     """
     from arbacc.settings import STORAGE_FORMAT, STORAGE_PARQUET_COMPRESSION
+
     fmt = fmt or STORAGE_FORMAT
 
     if fmt == "parquet":
         from arbacc.storage.parquet import write_values_parquet
+
         p = path_stem.with_suffix(".parquet")
         write_values_parquet(
-            p, rows, compression=STORAGE_PARQUET_COMPRESSION,
+            p,
+            rows,
+            compression=STORAGE_PARQUET_COMPRESSION,
         )
         return p
 
@@ -95,6 +106,7 @@ def save_values(
 
 
 # --- Загрузка -------------------------------------------------------
+
 
 def load_iterations(path_stem: Path) -> list[dict[str, Any]]:
     """
@@ -111,6 +123,7 @@ def load_iterations(path_stem: Path) -> list[dict[str, Any]]:
     pq_path = path_stem.with_suffix(".parquet")
     if pq_path.exists():
         from arbacc.storage.parquet import read_iterations_parquet
+
         return read_iterations_parquet(pq_path)
 
     gz_path = Path(str(path_stem) + ".jsonl.gz")
@@ -131,6 +144,7 @@ def load_values(path_stem: Path) -> list[dict[str, Any]]:
     pq_path = path_stem.with_suffix(".parquet")
     if pq_path.exists():
         from arbacc.storage.parquet import read_values_parquet
+
         return read_values_parquet(pq_path)
 
     gz_path = Path(str(path_stem) + ".jsonl.gz")
@@ -145,8 +159,14 @@ def load_values(path_stem: Path) -> list[dict[str, Any]]:
 
 
 __all__ = [
-    "write_jsonl", "read_jsonl", "stream_to_jsonl",
-    "build_manifest", "save_series", "save_noise",
-    "save_iterations", "save_values",
-    "load_iterations", "load_values",
+    "write_jsonl",
+    "read_jsonl",
+    "stream_to_jsonl",
+    "build_manifest",
+    "save_series",
+    "save_noise",
+    "save_iterations",
+    "save_values",
+    "load_iterations",
+    "load_values",
 ]

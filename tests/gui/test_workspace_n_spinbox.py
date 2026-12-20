@@ -25,8 +25,10 @@ def workspace(qapp, no_messagebox):
 
 # --- Свойства spinbox ---
 
+
 def test_n_default_is_preview_max_n(workspace):
     from arbacc.settings import PREVIEW_MAX_N
+
     assert workspace._spin_n.value() == PREVIEW_MAX_N
 
 
@@ -36,6 +38,7 @@ def test_n_value_settable(workspace):
 
 
 # --- Сигнал → _on_config_changed ---
+
 
 def test_n_change_connects_to_config_changed(workspace):
     """Изменение N вызывает _on_config_changed."""
@@ -47,9 +50,11 @@ def test_n_change_connects_to_config_changed(workspace):
         pass
 
     original = workspace._on_config_changed
+
     def spy():
         called.append(1)
         return original()
+
     workspace._spin_n.valueChanged.connect(spy)
 
     workspace._spin_n.setValue(999)
@@ -64,9 +69,7 @@ def test_n_change_starts_preview_timer(workspace):
 
     workspace._spin_n.setValue(4321)
 
-    assert workspace._preview_timer.isActive(), (
-        "после смены N таймер preview не запустился"
-    )
+    assert workspace._preview_timer.isActive(), "после смены N таймер preview не запустился"
 
 
 def test_n_change_no_timer_when_visualise_off(workspace):
@@ -80,6 +83,7 @@ def test_n_change_no_timer_when_visualise_off(workspace):
 
 # --- Таймер → _run_preview ---
 
+
 def test_timer_timeout_invokes_preview(workspace):
     """При timeout таймера вызывается _run_preview."""
     called = {"n": 0}
@@ -87,14 +91,13 @@ def test_timer_timeout_invokes_preview(workspace):
         workspace._preview_timer.timeout.disconnect()
     except TypeError:
         pass
-    workspace._preview_timer.timeout.connect(
-        lambda: called.__setitem__("n", called["n"] + 1)
-    )
+    workspace._preview_timer.timeout.connect(lambda: called.__setitem__("n", called["n"] + 1))
     workspace._preview_timer.timeout.emit()
     assert called["n"] == 1
 
 
 # --- _run_preview использует N ---
+
 
 def test_run_preview_uses_n_value(workspace, monkeypatch):
     """
@@ -105,13 +108,16 @@ def test_run_preview_uses_n_value(workspace, monkeypatch):
     import gui.workspace.window as W
 
     captured = {}
+
     def fake_build(config, max_n=None):
         captured["max_n"] = max_n
         return []
+
     monkeypatch.setattr(dl, "build_raw_preview", fake_build)
 
     monkeypatch.setattr(
-        W, "build_plan",
+        W,
+        "build_plan",
         lambda cfg: {"accel": [], "post": [], "errors": []},
     )
 
@@ -122,8 +128,7 @@ def test_run_preview_uses_n_value(workspace, monkeypatch):
     workspace._run_preview()
 
     assert captured.get("max_n") == 777, (
-        f"build_raw_preview получил max_n={captured.get('max_n')}, "
-        f"ожидали 777"
+        f"build_raw_preview получил max_n={captured.get('max_n')}, ожидали 777"
     )
 
 
@@ -140,14 +145,22 @@ def test_run_preview_n_limits_both_raw_and_accel(workspace, monkeypatch):
     def fake_build(config, max_n=None):
         captured["raw_max_n"] = max_n
         return []
+
     monkeypatch.setattr(dl, "build_raw_preview", fake_build)
 
     monkeypatch.setattr(
-        W, "build_plan",
+        W,
+        "build_plan",
         lambda cfg: {
             "accel": [
-                {"accelerator": {"n_max": 5000}, "task_id": "t1",
-                 "ids": {}, "precision": {}, "series": {}, "noise": {}},
+                {
+                    "accelerator": {"n_max": 5000},
+                    "task_id": "t1",
+                    "ids": {},
+                    "precision": {},
+                    "series": {},
+                    "noise": {},
+                },
             ],
             "post": [],
             "errors": [],
@@ -160,11 +173,14 @@ def test_run_preview_n_limits_both_raw_and_accel(workspace, monkeypatch):
     class FakeWorker:
         def __init__(self, plan, generation, max_n=0, max_tasks=0, max_dps=0):
             captured_worker["max_n"] = max_n
+
         progress = type("S", (), {"connect": lambda *a: None})()
         finished = type("S", (), {"connect": lambda *a: None})()
         failed = type("S", (), {"connect": lambda *a: None})()
         cancelled = type("S", (), {"connect": lambda *a: None})()
-        def start(self): pass
+
+        def start(self):
+            pass
 
     monkeypatch.setattr(W, "PreviewWorker", FakeWorker)
 
@@ -178,9 +194,9 @@ def test_run_preview_n_limits_both_raw_and_accel(workspace, monkeypatch):
         f"raw получил max_n={captured.get('raw_max_n')}, ожидали 777"
     )
     assert captured_worker.get("max_n") == 777, (
-        f"PreviewWorker получил max_n={captured_worker.get('max_n')}, "
-        f"ожидали 777"
+        f"PreviewWorker получил max_n={captured_worker.get('max_n')}, ожидали 777"
     )
+
 
 def test_n_caps_accel_max_iter(workspace, monkeypatch):
     """
@@ -191,37 +207,45 @@ def test_n_caps_accel_max_iter(workspace, monkeypatch):
     import gui.workspace.window as W
     import gui.view_mode.data_loader as dl
 
-    monkeypatch.setattr(dl, "build_raw_preview",
-                        lambda config, max_n=None: [])
+    monkeypatch.setattr(dl, "build_raw_preview", lambda config, max_n=None: [])
     monkeypatch.setattr(
-        W, "build_plan",
+        W,
+        "build_plan",
         lambda cfg: {
-            "accel": [{
-                "accelerator": {
-                    "n_max": 5000,
-                    "stopping": [
-                        {"type": "max_iter", "params": {"n": 1000}},
-                    ],
-                },
-                "task_id": "t1", "ids": {}, "precision": {},
-                "series": {}, "noise": {},
-            }],
-            "post": [], "errors": [],
+            "accel": [
+                {
+                    "accelerator": {
+                        "n_max": 5000,
+                        "stopping": [
+                            {"type": "max_iter", "params": {"n": 1000}},
+                        ],
+                    },
+                    "task_id": "t1",
+                    "ids": {},
+                    "precision": {},
+                    "series": {},
+                    "noise": {},
+                }
+            ],
+            "post": [],
+            "errors": [],
         },
     )
 
     captured = {}
 
     class FakeWorker:
-        def __init__(self, plan, generation, max_n=0,
-                     max_tasks=0, max_dps=0):
+        def __init__(self, plan, generation, max_n=0, max_tasks=0, max_dps=0):
             captured["plan"] = plan
             captured["max_n"] = max_n
+
         progress = type("S", (), {"connect": lambda *a: None})()
         finished = type("S", (), {"connect": lambda *a: None})()
         failed = type("S", (), {"connect": lambda *a: None})()
         cancelled = type("S", (), {"connect": lambda *a: None})()
-        def start(self): pass
+
+        def start(self):
+            pass
 
     monkeypatch.setattr(W, "PreviewWorker", FakeWorker)
 
@@ -232,9 +256,7 @@ def test_n_caps_accel_max_iter(workspace, monkeypatch):
 
     acc = captured["plan"]["accel"][0]["accelerator"]
     assert acc["n_max"] == 100, f"n_max={acc['n_max']}"
-    assert acc["stopping"][0]["params"]["n"] == 100, (
-        f"max_iter={acc['stopping'][0]['params']['n']}"
-    )
+    assert acc["stopping"][0]["params"]["n"] == 100, f"max_iter={acc['stopping'][0]['params']['n']}"
 
 
 def test_n_respects_smaller_user_max_iter(workspace, monkeypatch):
@@ -245,33 +267,43 @@ def test_n_respects_smaller_user_max_iter(workspace, monkeypatch):
     import gui.workspace.window as W
     import gui.view_mode.data_loader as dl
 
-    monkeypatch.setattr(dl, "build_raw_preview",
-                        lambda config, max_n=None: [])
+    monkeypatch.setattr(dl, "build_raw_preview", lambda config, max_n=None: [])
     monkeypatch.setattr(
-        W, "build_plan",
+        W,
+        "build_plan",
         lambda cfg: {
-            "accel": [{
-                "accelerator": {
-                    "n_max": 5000,
-                    "stopping": [{"type": "max_iter", "params": {"n": 30}}],
-                },
-                "task_id": "t1", "ids": {}, "precision": {},
-                "series": {}, "noise": {},
-            }],
-            "post": [], "errors": [],
+            "accel": [
+                {
+                    "accelerator": {
+                        "n_max": 5000,
+                        "stopping": [{"type": "max_iter", "params": {"n": 30}}],
+                    },
+                    "task_id": "t1",
+                    "ids": {},
+                    "precision": {},
+                    "series": {},
+                    "noise": {},
+                }
+            ],
+            "post": [],
+            "errors": [],
         },
     )
 
     captured = {}
+
     class FakeWorker:
-        def __init__(self, plan, generation, max_n=0,
-                     max_tasks=0, max_dps=0):
+        def __init__(self, plan, generation, max_n=0, max_tasks=0, max_dps=0):
             captured["plan"] = plan
+
         progress = type("S", (), {"connect": lambda *a: None})()
         finished = type("S", (), {"connect": lambda *a: None})()
         failed = type("S", (), {"connect": lambda *a: None})()
         cancelled = type("S", (), {"connect": lambda *a: None})()
-        def start(self): pass
+
+        def start(self):
+            pass
+
     monkeypatch.setattr(W, "PreviewWorker", FakeWorker)
 
     workspace.state.mode = "edit"
@@ -282,6 +314,5 @@ def test_n_respects_smaller_user_max_iter(workspace, monkeypatch):
     acc = captured["plan"]["accel"][0]["accelerator"]
     assert acc["n_max"] == 1000
     assert acc["stopping"][0]["params"]["n"] == 30, (
-        f"не должны были трогать user max_iter: "
-        f"{acc['stopping'][0]['params']['n']}"
-    )    
+        f"не должны были трогать user max_iter: {acc['stopping'][0]['params']['n']}"
+    )

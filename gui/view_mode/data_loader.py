@@ -29,9 +29,11 @@ from typing import Any
 # AccelData — все данные одной задачи
 # =====================================================================
 
+
 @dataclass
 class AccelData:
     """Все данные одной задачи акселерации для отображения."""
+
     task_id: str
     series_id: str
     noise_id: str
@@ -176,14 +178,15 @@ def _get_display_name(kind_in_payload: str, type_name: str) -> str:
         return type_name
     try:
         # Импорт запускает autodiscovery — заполняет реестр.
-        import arbacc.series        # noqa: F401
-        import arbacc.noise         # noqa: F401
+        import arbacc.series  # noqa: F401
+        import arbacc.noise  # noqa: F401
         import arbacc.accelerators  # noqa: F401
-        import arbacc.stopping      # noqa: F401
-        import arbacc.postprocess   # noqa: F401
-        import arbacc.envelopes     # noqa: F401
+        import arbacc.stopping  # noqa: F401
+        import arbacc.postprocess  # noqa: F401
+        import arbacc.envelopes  # noqa: F401
 
         from arbacc.core.registry import get as _get
+
         Cls = _get(kind, type_name)
         return Cls.get_display_name()
     except Exception:
@@ -210,14 +213,15 @@ def _format_params_via_plugin(
     if not kind:
         return ""
     try:
-        import arbacc.series        # noqa: F401
-        import arbacc.noise         # noqa: F401
+        import arbacc.series  # noqa: F401
+        import arbacc.noise  # noqa: F401
         import arbacc.accelerators  # noqa: F401
-        import arbacc.stopping      # noqa: F401
-        import arbacc.postprocess   # noqa: F401
-        import arbacc.envelopes     # noqa: F401
+        import arbacc.stopping  # noqa: F401
+        import arbacc.postprocess  # noqa: F401
+        import arbacc.envelopes  # noqa: F401
 
         from arbacc.core.registry import get as _get
+
         Cls = _get(kind, type_name)
         return Cls.format_short_params(params or {})
     except Exception:
@@ -237,9 +241,7 @@ def node_display_short(kind_in_payload: str, node: dict) -> str:
     """
     t = node.get("type", "?")
     display = _get_display_name(kind_in_payload, t)
-    params_str = _format_params_via_plugin(
-        kind_in_payload, t, node.get("params", {}) or {}
-    )
+    params_str = _format_params_via_plugin(kind_in_payload, t, node.get("params", {}) or {})
     return f"{display}({params_str})" if params_str else display
 
 
@@ -260,15 +262,14 @@ def name_with_params_short(
         строку.
     """
     display = _get_display_name(kind_in_payload, name)
-    params_str = _format_params_via_plugin(
-        kind_in_payload, name, params or {}
-    )
+    params_str = _format_params_via_plugin(kind_in_payload, name, params or {})
     return f"{display}({params_str})" if params_str else display
 
 
 # =====================================================================
 # Разрешение exact_sum
 # =====================================================================
+
 
 def _resolve_exact_sum(
     series_type: str,
@@ -293,12 +294,12 @@ def _resolve_exact_sum(
         return str(explicit)
     try:
         # Импорт нужен, чтобы реестр плагинов был заполнен.
-        import arbacc.series        # noqa: F401
-        import arbacc.noise         # noqa: F401
+        import arbacc.series  # noqa: F401
+        import arbacc.noise  # noqa: F401
         import arbacc.accelerators  # noqa: F401
-        import arbacc.stopping      # noqa: F401
-        import arbacc.postprocess   # noqa: F401
-        import arbacc.envelopes     # noqa: F401
+        import arbacc.stopping  # noqa: F401
+        import arbacc.postprocess  # noqa: F401
+        import arbacc.envelopes  # noqa: F401
 
         from arbacc.core.registry import get as _get
         from arbacc.core.context import Context
@@ -320,6 +321,7 @@ def _resolve_exact_sum(
 # =====================================================================
 # Загрузка задач
 # =====================================================================
+
 
 def list_accel_tasks(output_root: Path) -> list[AccelData]:
     """
@@ -370,9 +372,7 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
     task_id = f"{series_id}__{noise_id}__{accel_id}"
 
     try:
-        result = json.loads(
-            (accel_path / "result.json").read_text(encoding="utf-8")
-        )
+        result = json.loads((accel_path / "result.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
 
@@ -395,35 +395,32 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
 
     # manifest.json
     try:
-        manifest = json.loads(
-            (accel_path / "manifest.json").read_text(encoding="utf-8")
-        )
+        manifest = json.loads((accel_path / "manifest.json").read_text(encoding="utf-8"))
         data.manifest = manifest
         data.input_payload = manifest.get("input", {}) or {}
     except (OSError, json.JSONDecodeError):
         pass
 
-    # --- exact_sum --- RUMP_GUI_REFERENCE_FIX_V2
+    # Опорное значение и вид предела
     # IMPORTANT: use the reference frozen WITH the saved calculation.
     # Never re-evaluate an old run with a newly patched theoretical repeller:
     # that would silently corrupt historical comparisons and plotted errors.
     series_input = data.input_payload.get("series", {}) or {}
     series_params = series_input.get("params", {}) or {}
     meta = result.get("meta") or {}
-    data.reference_kind = (meta.get("reference_kind") if isinstance(meta, dict)
-                           else None)
+    data.reference_kind = meta.get("reference_kind") if isinstance(meta, dict) else None
     if "exact_sum" in result:
         data.exact_sum = result.get("exact_sum")
     else:
         # Legacy result without a saved oracle: allow only EXPLICIT config.
         # Unknown theoretical references must stay unknown, not be invented.
-        data.exact_sum = (series_input.get("exact_sum") or
-                          series_params.get("exact_sum"))
+        data.exact_sum = series_input.get("exact_sum") or series_params.get("exact_sum")
     if data.reference_kind is None and data.exact_sum is not None:
         data.reference_kind = "unknown_saved_reference"
 
     # --- iterations (любой формат) ---
     from arbacc.storage import load_iterations
+
     records = load_iterations(accel_path / "iterations")
     for r in records:
         # Приводим к единому формату (без _task_meta).
@@ -440,9 +437,7 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
                 sp = f_sub / "summary.json"
                 if sp.exists():
                     try:
-                        data.filters[f_sub.name] = json.loads(
-                            sp.read_text(encoding="utf-8")
-                        )
+                        data.filters[f_sub.name] = json.loads(sp.read_text(encoding="utf-8"))
                     except (OSError, json.JSONDecodeError):
                         pass
 
@@ -452,9 +447,7 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
                 sp = e_sub / "summary.json"
                 if sp.exists():
                     try:
-                        summary = json.loads(
-                            sp.read_text(encoding="utf-8")
-                        )
+                        summary = json.loads(sp.read_text(encoding="utf-8"))
                         data.envelopes[e_sub.name] = summary
                         env_meta = summary.get("envelope", {}) or {}
                         vals = env_meta.get("envelope_values")
@@ -479,7 +472,8 @@ def _load_accel_data(accel_path: Path) -> AccelData | None:
 # Извлечение числовых последовательностей
 # =====================================================================
 
-# ARBAC_GUI_M_AXIS_V4: a plot coordinate is the NUMBER OF ORIGINAL INPUTS.
+
+# a plot coordinate is the NUMBER OF ORIGINAL INPUTS.
 # k is only an accelerator's internal iteration number and MUST NOT be plotted
 # on the same x-axis as the raw source's n+1.
 def iteration_n_used_map(data: AccelData) -> dict[int, int]:
@@ -544,6 +538,7 @@ def estimate_floats(data: AccelData) -> tuple[list[int], list[float]]:
             continue
     return xs, ys
 
+
 def residual_log10_iterations(
     data: "AccelData",
 ) -> tuple[list[int], list[float]]:
@@ -579,6 +574,7 @@ def residual_log10_iterations(
     try:
         from arbacc.precision import get_backend
         from arbacc.core.context import Context
+
         ctx = Context(backend=get_backend(backend_name), dps=dps)
         exact = ctx.backend.from_str(str(data.exact_sum), dps)
     except Exception:
@@ -617,6 +613,7 @@ def residual_log10_raw(raw: dict, dps: int, backend_name: str) -> tuple[list[int
     try:
         from arbacc.precision import get_backend
         from arbacc.core.context import Context
+
         ctx = Context(backend=get_backend(backend_name), dps=dps)
         exact = ctx.backend.from_str(str(exact_str), dps)
     except Exception:
@@ -648,6 +645,7 @@ def raw_partial_sums(task: dict, max_n: int = 500, *, with_failure: bool = False
     from arbacc.core.stream import partial_value
     from arbacc.core.registry import get as _get
     from arbacc.precision import get_backend
+
     log = logging.getLogger("arbacc.gui.raw_preview")
     xs: list[int] = []
     ys_str: list[str] = []
@@ -661,9 +659,8 @@ def raw_partial_sums(task: dict, max_n: int = 500, *, with_failure: bool = False
         ctx = Context(backend=backend, dps=dps)
         SeriesCls = _get("series", series_type)
         series_params = task["series"].get("params", {})
-        exact_sum_str = (
-            task["series"].get("exact_sum")
-            or task["series"].get("params", {}).get("exact_sum")
+        exact_sum_str = task["series"].get("exact_sum") or task["series"].get("params", {}).get(
+            "exact_sum"
         )
         series = SeriesCls(params=series_params, exact_sum=exact_sum_str)
         source = series.build_stream(ctx)
@@ -676,8 +673,10 @@ def raw_partial_sums(task: dict, max_n: int = 500, *, with_failure: bool = False
         else:
             stream = source
         total = ctx.number(0)
-        n_max = min(max_n, int(task["accelerator"].get("n_max", max_n)
-                               if task.get("accelerator") else max_n))
+        n_max = min(
+            max_n,
+            int(task["accelerator"].get("n_max", max_n) if task.get("accelerator") else max_n),
+        )
         for n in range(n_max):
             try:
                 value = partial_value(stream, n, total if n else None, ctx)
@@ -687,39 +686,55 @@ def raw_partial_sums(task: dict, max_n: int = 500, *, with_failure: bool = False
             except (IndexError, StopIteration):
                 break
             except Exception as exc:
-                failure = f"{type(exc).__name__}: next required m={n+1} (zero-based n={n}): {exc}"
-                # ARBAC_GUI_M_AXIS_V4: capture the REAL GUI input and last samples.
+                failure = f"{type(exc).__name__}: next required m={n + 1} (zero-based n={n}): {exc}"
+                # capture the REAL GUI input and last samples.
                 # A separate command-line diagnostic is not evidence of identical
                 # precision or parameters inside a live Qt session.
                 try:
                     import mpmath as _mp
+
                     ambient_dps = _mp.mp.dps
                 except Exception:
                     ambient_dps = None
-                log.exception("Raw preview failed: %s, backend=%s, dps=%s, ambient_mpmath_dps=%s, "
-                              "retained=%d, params=%r, noise=%r, last_4=%r; %s",
-                              series_type, backend_name, dps, ambient_dps, len(xs),
-                              series_params, noise_spec, ys_str[-4:], failure)
+                log.exception(
+                    "Raw preview failed: %s, backend=%s, dps=%s, ambient_mpmath_dps=%s, "
+                    "retained=%d, params=%r, noise=%r, last_4=%r; %s",
+                    series_type,
+                    backend_name,
+                    dps,
+                    ambient_dps,
+                    len(xs),
+                    series_params,
+                    noise_spec,
+                    ys_str[-4:],
+                    failure,
+                )
                 break
             total = value
             xs.append(n + 1)
             ys_str.append(written)
     except Exception as exc:
         failure = f"{type(exc).__name__} during setup: {exc}"
-        log.exception("Raw preview setup failed: %s, backend=%s, dps=%s; %s",
-                      series_type, backend_name, dps, failure)
+        log.exception(
+            "Raw preview setup failed: %s, backend=%s, dps=%s; %s",
+            series_type,
+            backend_name,
+            dps,
+            failure,
+        )
     if with_failure:
         return xs, ys_str, failure
     return xs, ys_str
 
 
-# RUMP_GUI_REFERENCE_FIX_V2: provenance of the *raw* preview reference.
+# provenance of the *raw* preview reference.
 def _rump_preview_reference_kind(series_type, params, explicit=None):
     if not str(series_type).startswith("rump_seq"):
         return None
     try:
         import arbacc.series  # noqa: F401
         from arbacc.core.registry import get
+
         cls = get("series", series_type)
         seq = cls(params=params or {}, exact_sum=explicit)
         return getattr(seq, "reference_kind", None)
@@ -759,17 +774,23 @@ def build_raw_preview(
                 if not matches(noise.get("applies_to"), {"series": sid}):
                     continue
                 nid = node_id(
-                    "noise", noise["type"], noise.get("params", {}),
+                    "noise",
+                    noise["type"],
+                    noise.get("params", {}),
                     extra={"seed": noise.get("seed")},
                 )
-                explicit_reference = (series.get("exact_sum") or
-                                      series.get("params", {}).get("exact_sum"))
-                resolved_exact = (str(explicit_reference) if explicit_reference is not None
-                                  else _resolve_exact_sum(
-                                      series["type"],
-                                      series.get("params", {}),
-                                      prec,
-                                  ))
+                explicit_reference = series.get("exact_sum") or series.get("params", {}).get(
+                    "exact_sum"
+                )
+                resolved_exact = (
+                    str(explicit_reference)
+                    if explicit_reference is not None
+                    else _resolve_exact_sum(
+                        series["type"],
+                        series.get("params", {}),
+                        prec,
+                    )
+                )
                 reference_kind = _rump_preview_reference_kind(
                     series["type"], series.get("params", {}), series.get("exact_sum")
                 )
@@ -788,8 +809,9 @@ def build_raw_preview(
                         "seed": noise.get("seed", 0),
                     },
                     "accelerator": {
-                        "n_max": max_n if max_n is not None
-                                 else int(series.get("params", {}).get("n_raw", 100))
+                        "n_max": max_n
+                        if max_n is not None
+                        else int(series.get("params", {}).get("n_raw", 100))
                     },
                 }
                 xs, ys_str, raw_failure = raw_partial_sums(
@@ -816,21 +838,25 @@ def build_raw_preview(
 
                 if raw_failure:
                     label += f" [STOP after {len(xs)} points]"
-                out.append({
-                    "label": label,
-                    "preview_error": raw_failure,  # RUMP_GUI_RAW_PREVIEW_FIX_V3
-                    "xs": xs,
-                    "ys": ys_str,           # ← строки, не floats
-                    "exact_sum": resolved_exact,
-                    "reference_kind": reference_kind,
-                    "backend": b or "mpmath",
-                    "dps": d or 30,
-                })
+                out.append(
+                    {
+                        "label": label,
+                        "preview_error": raw_failure,  # RUMP_GUI_RAW_PREVIEW_FIX_V3
+                        "xs": xs,
+                        "ys": ys_str,  # ← строки, не floats
+                        "exact_sum": resolved_exact,
+                        "reference_kind": reference_kind,
+                        "backend": b or "mpmath",
+                        "dps": d or 30,
+                    }
+                )
     return out
+
 
 # =====================================================================
 # Загрузка значений фильтров
 # =====================================================================
+
 
 def load_filter_values(
     output_root: Path,
@@ -842,12 +868,9 @@ def load_filter_values(
     k_to_n_used: dict[int, int] | None = None,
 ) -> tuple[list[int], list[float]]:
     """Read filter samples; map k to m when the caller supplies parent trace."""
-    base = (
-        output_root / "postprocess"
-        / series_id / noise_id / accel_id
-        / "filters" / filter_name
-    )
+    base = output_root / "postprocess" / series_id / noise_id / accel_id / "filters" / filter_name
     from arbacc.storage import load_values
+
     records = load_values(base / "values")
     xs: list[int] = []
     ys: list[float] = []

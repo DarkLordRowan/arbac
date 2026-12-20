@@ -18,6 +18,7 @@ import pytest
 def workspace(qapp, no_messagebox):
     from gui.workspace import Workspace
     from gui.workspace.state import AppState
+
     ws = Workspace(AppState())
     yield ws
     ws.window.close()
@@ -32,11 +33,14 @@ def minimal_config_file(tmp_path):
         "precision": {"backend": "mpmath", "dps": 30},
         "series": [{"type": "zeta", "params": {"s": 3}}],
         "noise": [],
-        "accelerators": [{
-            "type": "aitken_delta2", "params": {},
-            "n_max": 50,
-            "stopping": [{"type": "max_iter", "params": {"n": 20}}],
-        }],
+        "accelerators": [
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 50,
+                "stopping": [{"type": "max_iter", "params": {"n": 20}}],
+            }
+        ],
     }
     p = tmp_path / "cfg.json"
     p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
@@ -52,7 +56,9 @@ def _prepare(workspace, config_file_tuple):
 
 
 def test_run_button_starts_worker_and_completes(
-    workspace, minimal_config_file, qapp,
+    workspace,
+    minimal_config_file,
+    qapp,
 ):
     """
     _on_run запускает RunWorker, поток завершается, кнопка Run
@@ -72,7 +78,9 @@ def test_run_button_starts_worker_and_completes(
 
 
 def test_run_creates_output_and_sets_state(
-    workspace, minimal_config_file, qapp,
+    workspace,
+    minimal_config_file,
+    qapp,
 ):
     """После Run state.last_output_root указывает на output, файлы на диске."""
     _prepare(workspace, minimal_config_file)
@@ -92,16 +100,15 @@ def test_run_creates_output_and_sets_state(
     )
 
     # accel-задача сохранена.
-    result_files = list(
-        (workspace.state.last_output_root / "accel").rglob("result.json")
-    )
-    assert len(result_files) == 1, (
-        f"ожидалось 1 result.json, найдено {len(result_files)}"
-    )
+    result_files = list((workspace.state.last_output_root / "accel").rglob("result.json"))
+    assert len(result_files) == 1, f"ожидалось 1 result.json, найдено {len(result_files)}"
 
 
 def test_run_bad_config_does_not_crash(
-    workspace, qapp, tmp_path, no_messagebox,
+    workspace,
+    qapp,
+    tmp_path,
+    no_messagebox,
 ):
     """Некорректный конфиг → RunWorker логирует fail, но GUI не падает."""
     bad = tmp_path / "bad.json"
@@ -109,7 +116,7 @@ def test_run_bad_config_does_not_crash(
         "run_id": "bad",
         "output": str(tmp_path / "out_bad"),
         "precision": {"backend": "mpmath", "dps": 30},
-        "series": [{"type": "zeta", "params": {}}],   # нет s
+        "series": [{"type": "zeta", "params": {}}],  # нет s
         "noise": [],
         "accelerators": [{"type": "aitken_delta2", "params": {}}],
     }
@@ -127,6 +134,7 @@ def test_run_bad_config_does_not_crash(
 
     # Реальное число итераций в файле — не 1, а столько, сколько отработал алгоритм.
     from arbacc.storage import load_iterations
+
     ids = {
         "series_id": "zeta_s3",
         "noise_id": "none",
@@ -134,13 +142,12 @@ def test_run_bad_config_does_not_crash(
     }
     # ids могут отличаться при изменении дефолтов — ищем по дереву.
     rel_root = workspace.state.last_output_root / "accel"
-    iter_files = list(rel_root.rglob("iterations.parquet")) \
-        or list(rel_root.rglob("iterations.jsonl"))
+    iter_files = list(rel_root.rglob("iterations.parquet")) or list(
+        rel_root.rglob("iterations.jsonl")
+    )
     assert iter_files, f"нет iterations.* в {rel_root}"
     base = iter_files[0]
     if base.name.endswith(".parquet"):
         base = base.with_suffix("")
     rows = load_iterations(base)
-    assert len(rows) >= 20, (
-        f"ожидали ≥20 итераций, в файле {len(rows)}"
-    )    
+    assert len(rows) >= 20, f"ожидали ≥20 итераций, в файле {len(rows)}"

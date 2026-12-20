@@ -1,4 +1,5 @@
 """Versioned ZSTD Parquet trace dataset. Requires pyarrow, not arbacc."""
+
 from __future__ import annotations
 import json
 import os
@@ -6,12 +7,38 @@ from pathlib import Path
 
 VERSION = 3
 COLUMNS = (
-    "task_id", "row_type", "n_used", "k", "value", "base_value", "exact_sum",
-    "reference_kind", "reference_is_true_limit",
-    "series_id", "class_id", "noise_id", "method_id", "accel_id", "backend", "dps", "status",
-    "failure", "baseline_failure", "reference_failure", "elapsed_ms", "params_json",
-    "step_elapsed_ms", "op_add", "op_mul", "op_div", "op_neg",
-    "op_special", "op_total", "op_mode", "event_type", "event_message",
+    "task_id",
+    "row_type",
+    "n_used",
+    "k",
+    "value",
+    "base_value",
+    "exact_sum",
+    "reference_kind",
+    "reference_is_true_limit",
+    "series_id",
+    "class_id",
+    "noise_id",
+    "method_id",
+    "accel_id",
+    "backend",
+    "dps",
+    "status",
+    "failure",
+    "baseline_failure",
+    "reference_failure",
+    "elapsed_ms",
+    "params_json",
+    "step_elapsed_ms",
+    "op_add",
+    "op_mul",
+    "op_div",
+    "op_neg",
+    "op_special",
+    "op_total",
+    "op_mode",
+    "event_type",
+    "event_message",
 )
 
 
@@ -19,6 +46,7 @@ def _arrow():
     try:
         import pyarrow as pa
         import pyarrow.parquet as pq
+
         return pa, pq
     except ImportError as exc:
         raise RuntimeError("Установи pyarrow: python -m pip install pyarrow") from exc
@@ -28,9 +56,24 @@ def schema():
     pa, _ = _arrow()
     cols = []
     for name in COLUMNS:
-        typ = (pa.int64() if name in ("n_used", "k", "dps", "op_add", "op_mul",
-                     "op_div", "op_neg", "op_special", "op_total") else
-               pa.float64() if name in ("elapsed_ms", "step_elapsed_ms") else pa.string())
+        typ = (
+            pa.int64()
+            if name
+            in (
+                "n_used",
+                "k",
+                "dps",
+                "op_add",
+                "op_mul",
+                "op_div",
+                "op_neg",
+                "op_special",
+                "op_total",
+            )
+            else pa.float64()
+            if name in ("elapsed_ms", "step_elapsed_ms")
+            else pa.string()
+        )
         cols.append((name, typ))
     return pa.schema(cols, metadata={b"arbac_research_version": str(VERSION).encode()})
 
@@ -46,8 +89,14 @@ def write_trace(path: str | Path, rows: list[dict], compression_level: int = 5):
     table = pa.Table.from_pylist(serial, schema=schema())
     tmp = path.with_name(path.name + ".tmp")
     try:
-        pq.write_table(table, tmp, compression="zstd", compression_level=compression_level,
-                       use_dictionary=True, row_group_size=65536)
+        pq.write_table(
+            table,
+            tmp,
+            compression="zstd",
+            compression_level=compression_level,
+            use_dictionary=True,
+            row_group_size=65536,
+        )
         tmp.replace(path)
     finally:
         if tmp.exists():
@@ -80,7 +129,7 @@ def iterate_tasks(path: str | Path, mapping: dict | None = None):
         cols = set(pf.schema_arrow.names)
         canonical = set(COLUMNS)
         mapping = mapping or {}
-        aliases = {"value":"estimate", "failure":"error", "k":"iteration", "class_id":"class"}
+        aliases = {"value": "estimate", "failure": "error", "k": "iteration", "class_id": "class"}
         available = {}
         for n in COLUMNS:
             candidate = mapping.get(n, n)
@@ -127,7 +176,8 @@ def write_summary(path, rows):
         pq.write_table(tab, tmp, compression="zstd", compression_level=5)
         tmp.replace(path)
     finally:
-        if tmp.exists(): tmp.unlink()
+        if tmp.exists():
+            tmp.unlink()
 
 
 def load_summary(path):
@@ -146,5 +196,9 @@ def inspect(path):
         pf = pq.ParquetFile(f)
         rows += pf.metadata.num_rows
         schemas.append(pf.schema_arrow.names)
-    return {"files": len(files), "rows": rows, "columns": schemas[0],
-            "total_compressed_mb": round(sum(f.stat().st_size for f in files)/2**20, 3)}
+    return {
+        "files": len(files),
+        "rows": rows,
+        "columns": schemas[0],
+        "total_compressed_mb": round(sum(f.stat().st_size for f in files) / 2**20, 3),
+    }

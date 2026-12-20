@@ -22,9 +22,7 @@ def open_config_dialog(parent: QWidget) -> tuple[Path | None, dict | None]:
     Возвращает:
         (path, config) или (None, None), если отменено.
     """
-    path_str, _ = QFileDialog.getOpenFileName(
-        parent, "Open config", "", "JSON (*.json);;All (*)"
-    )
+    path_str, _ = QFileDialog.getOpenFileName(parent, "Open config", "", "JSON (*.json);;All (*)")
     if not path_str:
         return None, None
     path = Path(path_str)
@@ -50,7 +48,8 @@ def save_config_dialog(parent: QWidget, config: dict, current: Path | None) -> P
         путь или None, если отменено.
     """
     path_str, _ = QFileDialog.getSaveFileName(
-        parent, "Save config",
+        parent,
+        "Save config",
         str(current) if current else "",
         "JSON (*.json)",
     )

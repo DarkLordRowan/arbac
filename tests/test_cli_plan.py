@@ -22,11 +22,14 @@ def minimal_config(tmp_path):
         "precision": {"backend": "mpmath", "dps": 30},
         "series": [{"type": "zeta", "params": {"s": 3}}],
         "noise": [],
-        "accelerators": [{
-            "type": "aitken_delta2", "params": {},
-            "n_max": 50,
-            "stopping": [{"type": "max_iter", "params": {"n": 20}}],
-        }],
+        "accelerators": [
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 50,
+                "stopping": [{"type": "max_iter", "params": {"n": 20}}],
+            }
+        ],
     }
     p = tmp_path / "config.json"
     p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
@@ -36,7 +39,9 @@ def minimal_config(tmp_path):
 def _run_cli(project_root, args):
     return subprocess.run(
         [sys.executable, "-m", "arbacc.cli", *args],
-        capture_output=True, text=True, cwd=str(project_root),
+        capture_output=True,
+        text=True,
+        cwd=str(project_root),
     )
 
 
@@ -49,10 +54,10 @@ def test_plan_does_not_run_tasks(minimal_config, project_root, tmp_path):
     )
     assert r.returncode == 0, f"stderr={r.stderr}"
     assert (out / "plan.jsonl").exists()
-    assert not (out / "progress.json").exists(), \
+    assert not (out / "progress.json").exists(), (
         "plan создал progress.json — значит, он запускал задачи"
-    assert not (out / "accel").exists(), \
-        "plan создал accel/ — значит, он запускал задачи"
+    )
+    assert not (out / "accel").exists(), "plan создал accel/ — значит, он запускал задачи"
 
 
 def test_plan_writes_plan_jsonl(minimal_config, project_root, tmp_path):

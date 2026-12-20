@@ -9,24 +9,39 @@ Used only when research.profile_backend_ops=true, because instrumentation
 necessarily adds overhead. Never benchmark elapsed time with profiling on and
 compare it to non-instrumented runs as though they were equivalent.
 """
+
 from __future__ import annotations
 from collections import Counter
 from time import perf_counter_ns
 
 # These are backend API calls, NOT C++ profiling events / hardware counters.
 CATEGORIES = {
-    "add": "op_add", "sub": "op_add", "mul": "op_mul", "div": "op_div",
-    "neg": "op_neg", "pow": "op_special", "sqrt": "op_special",
-    "log": "op_special", "exp": "op_special", "sin": "op_special",
-    "cos": "op_special", "tan": "op_special", "sinh": "op_special",
-    "cosh": "op_special", "atan": "op_special", "asin": "op_special",
-    "zeta": "op_special", "gamma": "op_special", "factorial": "op_special",
+    "add": "op_add",
+    "sub": "op_add",
+    "mul": "op_mul",
+    "div": "op_div",
+    "neg": "op_neg",
+    "pow": "op_special",
+    "sqrt": "op_special",
+    "log": "op_special",
+    "exp": "op_special",
+    "sin": "op_special",
+    "cos": "op_special",
+    "tan": "op_special",
+    "sinh": "op_special",
+    "cosh": "op_special",
+    "atan": "op_special",
+    "asin": "op_special",
+    "zeta": "op_special",
+    "gamma": "op_special",
+    "factorial": "op_special",
 }
 CATEGORY_NAMES = ("op_add", "op_mul", "op_div", "op_neg", "op_special")
 
 
 class CountingBackend:
     """Transparent delegation of precision methods with per-step counters."""
+
     def __init__(self, delegate):
         self._delegate = delegate
         self.counts = Counter()
@@ -40,6 +55,7 @@ class CountingBackend:
         def counted(*args, **kwargs):
             self.counts[category] += 1
             return attr(*args, **kwargs)
+
         return counted
 
 
@@ -56,6 +72,7 @@ class ProfilingAccelerator:
     done by runner before `step` is deliberately excluded. On exception, a
     structured failure event retains the attempted step's input count.
     """
+
     def __init__(self, accelerator, *, count_backend_ops=False):
         self._delegate = accelerator
         self.count_backend_ops = bool(count_backend_ops)
@@ -94,8 +111,12 @@ class ProfilingAccelerator:
 
     @staticmethod
     def _record(start, n_used, k, proxy, *, ok):
-        record = {"n_used": int(n_used), "k": int(k), "step_elapsed_ms":
-                  (perf_counter_ns()-start)/1_000_000, "profile_ok": ok}
+        record = {
+            "n_used": int(n_used),
+            "k": int(k),
+            "step_elapsed_ms": (perf_counter_ns() - start) / 1_000_000,
+            "profile_ok": ok,
+        }
         if proxy is not None:
             record.update(_snapshot(proxy.counts))
             record["op_mode"] = "backend_api_step_only"

@@ -46,6 +46,7 @@ def register(kind: str, name: str) -> Callable[[T], T]:
     Возвращает:
         декоратор.
     """
+
     def decorator(cls: T) -> T:
         _validate_param_spec(cls, kind, name)
         bucket = _REGISTRY.setdefault(kind, {})
@@ -56,6 +57,7 @@ def register(kind: str, name: str) -> Callable[[T], T]:
             )
         bucket[name] = cls
         return cls
+
     return decorator
 
 
@@ -79,23 +81,16 @@ def _validate_param_spec(cls: type, kind: str, name: str) -> None:
         return
     if not isinstance(spec, dict):
         raise ValueError(
-            f"{kind}/{name}: PARAM_SPEC должен быть dict, "
-            f"получен {type(spec).__name__}"
+            f"{kind}/{name}: PARAM_SPEC должен быть dict, получен {type(spec).__name__}"
         )
     for k, v in spec.items():
         if not isinstance(v, dict):
-            raise ValueError(
-                f"{kind}/{name}.PARAM_SPEC[{k}]: должен быть dict"
-            )
+            raise ValueError(f"{kind}/{name}.PARAM_SPEC[{k}]: должен быть dict")
         t = v.get("type")
         if t == "enum" and not v.get("values"):
-            raise ValueError(
-                f"{kind}/{name}.PARAM_SPEC[{k}]: enum без values"
-            )
+            raise ValueError(f"{kind}/{name}.PARAM_SPEC[{k}]: enum без values")
         if "min" in v and "max" in v and v["min"] > v["max"]:
-            raise ValueError(
-                f"{kind}/{name}.PARAM_SPEC[{k}]: min > max"
-            )
+            raise ValueError(f"{kind}/{name}.PARAM_SPEC[{k}]: min > max")
 
 
 def get(kind: str, name: str) -> type:
@@ -116,10 +111,7 @@ def get(kind: str, name: str) -> type:
         raise KeyError(f"Unknown kind: {kind!r}. Available: {sorted(_REGISTRY)}")
     bucket = _REGISTRY[kind]
     if name not in bucket:
-        raise KeyError(
-            f"Unknown name {name!r} in kind {kind!r}. "
-            f"Available: {sorted(bucket)}"
-        )
+        raise KeyError(f"Unknown name {name!r} in kind {kind!r}. Available: {sorted(bucket)}")
     return bucket[name]
 
 

@@ -67,7 +67,9 @@ def code_version() -> str:
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=2,
+            capture_output=True,
+            text=True,
+            timeout=2,
             cwd=Path(__file__).parent,
         )
         if out.returncode == 0:
@@ -76,6 +78,7 @@ def code_version() -> str:
         pass
     try:
         import arbacc
+
         return f"pkg:{arbacc.__version__}"
     except Exception:
         return "unknown"
@@ -94,6 +97,7 @@ def deps_versions() -> dict[str, str]:
     versions: dict[str, str] = {"python": sys.version.split()[0]}
     try:
         import mpmath
+
         versions["mpmath"] = mpmath.__version__
     except Exception:
         pass

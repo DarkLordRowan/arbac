@@ -30,10 +30,7 @@ def test_same_config_mpmath_vs_arb(config_minimal, tmp_path):
         assert r["status"] == "ok", f"{backend}: {r.get('error')}"
 
         ids = plan["accel"][0]["ids"]
-        rel = (
-            Path("accel") / ids["series_id"] / ids["noise_id"]
-            / ids["accel_id"]
-        )
+        rel = Path("accel") / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
         iters = load_iterations(out / rel / "iterations")
         results[backend] = iters[-1]["estimate"]
 

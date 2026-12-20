@@ -17,12 +17,12 @@
 
 # --- Регистрация плагинов: autodiscovery --------------------------------
 # Должно быть ДО импорта build_plan, чтобы реестр был заполнен.
-import arbacc.series        # noqa: F401
-import arbacc.noise         # noqa: F401
+import arbacc.series  # noqa: F401
+import arbacc.noise  # noqa: F401
 import arbacc.accelerators  # noqa: F401
-import arbacc.stopping      # noqa: F401
-import arbacc.postprocess   # noqa: F401
-import arbacc.envelopes     # noqa: F401
+import arbacc.stopping  # noqa: F401
+import arbacc.postprocess  # noqa: F401
+import arbacc.envelopes  # noqa: F401
 
 
 # --- Публичные экспорты -------------------------------------------------
@@ -50,26 +50,35 @@ from arbacc.runner.metrics import digits_gained, envelope_was_right
 
 __all__ = [
     # expand
-    "expand_node", "expand_all",
+    "expand_node",
+    "expand_all",
     # scope
     "matches",
     # id
-    "node_id", "canonical_json",
+    "node_id",
+    "canonical_json",
     # plan
     "build_plan",
     # execute
-    "execute_accel", "execute_post",
+    "execute_accel",
+    "execute_post",
     # skip
-    "should_skip", "should_skip_post", "expected_manifest", "build_input_payload",
+    "should_skip",
+    "should_skip_post",
+    "expected_manifest",
+    "build_input_payload",
     # progress / errors
-    "Progress", "ErrorLog",
+    "Progress",
+    "ErrorLog",
     # run_accel
     "run_accelerator",
     # run_postprocess
-    "run_offline_envelopes", "run_postprocessors",
+    "run_offline_envelopes",
+    "run_postprocessors",
     "save_postprocess_results",
     # save_result
     "save_accelerated_result",
     # metrics
-    "digits_gained", "envelope_was_right",
+    "digits_gained",
+    "envelope_was_right",
 ]

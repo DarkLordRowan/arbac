@@ -20,9 +20,18 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QComboBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QFileDialog, QMessageBox,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QComboBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QFileDialog,
+    QMessageBox,
 )
 from PyQt6.QtCore import Qt
 
@@ -84,9 +93,7 @@ class AnalysisTab(QWidget):
 
         row2.addWidget(QLabel("Filter:"))
         self._filter_edit = QLineEdit()
-        self._filter_edit.setPlaceholderText(
-            "key=value,key2=value2  (например noise_id=...)"
-        )
+        self._filter_edit.setPlaceholderText("key=value,key2=value2  (например noise_id=...)")
         row2.addWidget(self._filter_edit, stretch=1)
 
         btn_apply = QPushButton("Apply")
@@ -96,9 +103,7 @@ class AnalysisTab(QWidget):
 
         # --- Таблица ---
         self._table = QTableWidget(0, 0)
-        self._table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
+        self._table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self._table.setSortingEnabled(True)
         layout.addWidget(self._table, stretch=1)
 
@@ -113,7 +118,8 @@ class AnalysisTab(QWidget):
     def _on_browse(self):
         """Диалог выбора output."""
         path = QFileDialog.getExistingDirectory(
-            self, "Choose output directory",
+            self,
+            "Choose output directory",
         )
         if path:
             self._path_edit.setText(path)
@@ -139,7 +145,8 @@ class AnalysisTab(QWidget):
             from arbacc.storage.export import export_all
         except ImportError as e:
             QMessageBox.critical(
-                self, "pyarrow missing",
+                self,
+                "pyarrow missing",
                 f"Нужен pyarrow: pip install pyarrow\n{e}",
             )
             return
@@ -169,9 +176,9 @@ class AnalysisTab(QWidget):
         results_path = root / "all_results.parquet"
         if not results_path.exists():
             QMessageBox.information(
-                self, "No results",
-                f"Файл {results_path} не найден. "
-                f"Нажми «Export to parquet» сначала.",
+                self,
+                "No results",
+                f"Файл {results_path} не найден. Нажми «Export to parquet» сначала.",
             )
             return
 
@@ -179,7 +186,8 @@ class AnalysisTab(QWidget):
             from arbacc.analysis import analyze
         except ImportError as e:
             QMessageBox.critical(
-                self, "polars missing",
+                self,
+                "polars missing",
                 f"Нужен polars: pip install polars\n{e}",
             )
             return
@@ -196,9 +204,7 @@ class AnalysisTab(QWidget):
             return
 
         self._fill_table(df)
-        self._status.setText(
-            f"OK: {df.height} строк, {len(df.columns)} колонок"
-        )
+        self._status.setText(f"OK: {df.height} строк, {len(df.columns)} колонок")
 
     def _fill_table(self, df):
         """
@@ -222,9 +228,7 @@ class AnalysisTab(QWidget):
                 self._table.setItem(i, j, item)
 
         self._table.setSortingEnabled(True)
-        self._table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
+        self._table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
     def set_output_root(self, path: Path):
         """Обновляет путь и, если есть all_results.parquet, применяет."""

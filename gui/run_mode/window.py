@@ -14,8 +14,16 @@ import json
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QSplitter, QMessageBox, QScrollArea, QFileDialog,
+    QMainWindow,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QLabel,
+    QSplitter,
+    QMessageBox,
+    QScrollArea,
+    QFileDialog,
     QListWidget,
 )
 from PyQt6.QtCore import Qt
@@ -27,8 +35,12 @@ from gui.run_mode.config_io import open_config_dialog, save_config_dialog
 from gui.run_mode.json_preview import JsonPreview
 from gui.run_mode.runner_widget import RunnerWidget
 from gui.run_mode.sections import (
-    PrecisionSection, SeriesSection, NoiseSection, AccelSection,
-    PostprocessSection, EnvelopeSection,
+    PrecisionSection,
+    SeriesSection,
+    NoiseSection,
+    AccelSection,
+    PostprocessSection,
+    EnvelopeSection,
 )
 
 
@@ -59,8 +71,14 @@ class RunWindow:
         self._btn_plan = QPushButton("Plan")
         self._btn_clear = QPushButton("Clear")
 
-        for b in (self._btn_open, self._btn_save, self._btn_save_as,
-                  self._btn_validate, self._btn_plan, self._btn_clear):
+        for b in (
+            self._btn_open,
+            self._btn_save,
+            self._btn_save_as,
+            self._btn_validate,
+            self._btn_plan,
+            self._btn_clear,
+        ):
             toolbar.addWidget(b)
         toolbar.addStretch()
         main_layout.addLayout(toolbar)
@@ -69,9 +87,8 @@ class RunWindow:
         self._splitter = QSplitter(Qt.Orientation.Horizontal)
         self._splitter.addWidget(self._build_sections_panel())
         self._splitter.addWidget(self._build_json_panel())
-        self._splitter.setSizes([1200, 100])   # JSON скрыт → узкая полоска
+        self._splitter.setSizes([1200, 100])  # JSON скрыт → узкая полоска
         main_layout.addWidget(self._splitter, stretch=1)
-
 
         # Прогресс + лог.
         self._runner = RunnerWidget()
@@ -82,6 +99,7 @@ class RunWindow:
 
         # Панель ошибок (изначально скрыта).
         from PyQt6.QtWidgets import QListWidget
+
         self._errors_panel = QWidget()
         ep_layout = QVBoxLayout(self._errors_panel)
         ep_layout.setContentsMargins(4, 4, 4, 4)
@@ -91,7 +109,6 @@ class RunWindow:
         ep_layout.addWidget(self._errors_list)
         self._errors_panel.setVisible(False)
         main_layout.addWidget(self._errors_panel)
-
 
         # Подключения.
         self._btn_open.clicked.connect(self._on_open)
@@ -110,7 +127,7 @@ class RunWindow:
         self._on_clear()
 
     # ---------- Построение UI ----------
-    
+
     def _show_errors(self, errs: list[str]) -> None:
         """Показывает ошибки в панели снизу."""
         self._errors_panel.setVisible(True)
@@ -136,8 +153,11 @@ class RunWindow:
         self._postprocess = PostprocessSection()
         self._envelope = EnvelopeSection()
         self._sections = [
-            self._series, self._noise, self._accel,
-            self._postprocess, self._envelope,
+            self._series,
+            self._noise,
+            self._accel,
+            self._postprocess,
+            self._envelope,
         ]
 
         layout.addWidget(self._precision)
@@ -235,8 +255,9 @@ class RunWindow:
                 json.dumps(config, ensure_ascii=False, indent=2, default=str),
                 encoding="utf-8",
             )
-            QMessageBox.information(self.window, "Saved",
-                                    f"Saved to {self.state.current_config_path}")
+            QMessageBox.information(
+                self.window, "Saved", f"Saved to {self.state.current_config_path}"
+            )
         except Exception as e:
             QMessageBox.critical(self.window, "Save error", str(e))
 
@@ -258,8 +279,7 @@ class RunWindow:
             return
 
         # Сбрасываем подсветку.
-        for sec in [self._series, self._noise, self._accel,
-                    self._postprocess, self._envelope]:
+        for sec in [self._series, self._noise, self._accel, self._postprocess, self._envelope]:
             for card in sec._cards():
                 card.set_error(False)
 
@@ -267,7 +287,8 @@ class RunWindow:
         if not errs:
             self._errors_panel.setVisible(False)
             QMessageBox.information(
-                self.window, "Valid",
+                self.window,
+                "Valid",
                 f"Config valid.\n"
                 f"Accel tasks: {len(plan['accel'])}\n"
                 f"Post tasks:  {len(plan['post'])}",
@@ -277,7 +298,7 @@ class RunWindow:
         # Подсветка карточек по строке ошибки "kind/id: message".
         for err in errs:
             try:
-                prefix = err.split(":", 1)[0]   # "series/new_1"
+                prefix = err.split(":", 1)[0]  # "series/new_1"
                 kind, node_id = prefix.split("/", 1)
             except ValueError:
                 continue
@@ -304,8 +325,7 @@ class RunWindow:
         except Exception as e:
             QMessageBox.critical(self.window, "Plan error", str(e))
             return
-        lines = [f"Accel tasks: {len(plan['accel'])}",
-                 f"Post tasks:  {len(plan['post'])}"]
+        lines = [f"Accel tasks: {len(plan['accel'])}", f"Post tasks:  {len(plan['post'])}"]
         errs = plan.get("errors", [])
         if errs:
             lines.append("")
@@ -329,6 +349,7 @@ class RunWindow:
     def _on_run_from_widget(self):
         """Пользователь нажал Run — сохраняем во временный файл и запускаем."""
         import tempfile
+
         config = self._collect_config()
         # Всегда пишем во временный файл — Save не обязателен.
         tmp_path = Path(tempfile.gettempdir()) / "arbacc_last_run.json"

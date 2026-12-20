@@ -19,8 +19,12 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QScrollArea
 
 from gui.run_mode.sections import (
-    PrecisionSection, SeriesSection, NoiseSection, AccelSection,
-    PostprocessSection, EnvelopeSection,
+    PrecisionSection,
+    SeriesSection,
+    NoiseSection,
+    AccelSection,
+    PostprocessSection,
+    EnvelopeSection,
 )
 
 
@@ -56,8 +60,11 @@ class LeftPanel(QWidget):
         self.postprocess = PostprocessSection()
         self.envelope = EnvelopeSection()
         self.sections = [
-            self.series, self.noise, self.accel,
-            self.postprocess, self.envelope,
+            self.series,
+            self.noise,
+            self.accel,
+            self.postprocess,
+            self.envelope,
         ]
 
         layout.addWidget(self.precision)
@@ -93,7 +100,12 @@ class LeftPanel(QWidget):
 
     def from_config(self, config: dict) -> None:
         """Загружает конфиг в форму."""
-        self._config_base = {key: value for key, value in config.items() if key not in ("precision", "series", "noise", "accelerators", "postprocess", "envelopes")}
+        self._config_base = {
+            key: value
+            for key, value in config.items()
+            if key
+            not in ("precision", "series", "noise", "accelerators", "postprocess", "envelopes")
+        }
         self._suppress = True
         try:
             if "precision" in config:

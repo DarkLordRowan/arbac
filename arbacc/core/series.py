@@ -39,10 +39,18 @@ class SeriesBase(PluginBase):
 
     #: Общие параметры всех рядов.
     BASE_PARAM_SPEC = {
-        "exact_sum": {"type": "str", "hidden": True,
-                      "hint": "точная сумма; если пусто — аналитически"},
-        "n_raw": {"type": "int", "min": 1, "default": 100, "hidden": True,
-                  "hint": "шагов для сырого графика"},
+        "exact_sum": {
+            "type": "str",
+            "hidden": True,
+            "hint": "точная сумма; если пусто — аналитически",
+        },
+        "n_raw": {
+            "type": "int",
+            "min": 1,
+            "default": 100,
+            "hidden": True,
+            "hint": "шагов для сырого графика",
+        },
     }
 
     def __init__(self, params: dict[str, Any], exact_sum: str | None = None):
@@ -52,7 +60,9 @@ class SeriesBase(PluginBase):
             exact_sum — явная сумма (перебивает params["exact_sum"]).
         """
         super().__init__(params)
-        self._exact_sum_str = exact_sum if exact_sum not in (None, "") else (params.get("exact_sum") or None)
+        self._exact_sum_str = (
+            exact_sum if exact_sum not in (None, "") else (params.get("exact_sum") or None)
+        )
         self.n_raw = int(params.get("n_raw", 100))
 
     # ------------------------------------------------------------------
@@ -94,12 +104,14 @@ class _SeriesStream:
         self._cache: list[Any] = []
 
     def get(self, n: int) -> Any:
+        """Вернуть элемент с индексом n ≥ 0 в пределах доступного потока."""
         if n < 0:
             raise IndexError(f"negative index: {n}")
         self.extend_to(n)
         return self._cache[n]
 
     def extend_to(self, n: int) -> None:
+        """Обеспечить наличие элемента с индексом n ≥ 0 включительно."""
         if n < 0:
             raise IndexError(f"negative index: {n}")
         while len(self._cache) <= n:
@@ -109,6 +121,7 @@ class _SeriesStream:
     def __len__(self) -> int:
         return len(self._cache)
 
+
 class SequenceBase(SeriesBase):
     """A source of sequence values, NOT additive terms of an infinite series.
 
@@ -116,38 +129,45 @@ class SequenceBase(SeriesBase):
     kind='sequence', preserved by noise wrappers and consumed by accelerators.
     State belongs to a stream, so two contexts never share numerical caches.
     """
-    reference_kind='sequence_limit'
 
-    def generate(self,n,ctx):
+    reference_kind = "sequence_limit"
+
+    def generate(self, n, ctx):
+        """Получить отсчёт по целому индексу n ≥ 0 в контексте ctx."""
         return self.build_stream(ctx).get(n)
 
     @abstractmethod
-    def sequence_step(self,n,values,state,ctx):
+    def sequence_step(self, n, values, state, ctx):
         """Compute the next value using this stream's private values and state."""
         ...
 
-    def build_stream(self,ctx):
-        return _SequenceStream(self,ctx)
+    def build_stream(self, ctx):
+        """Построить поток значений или членов ряда для числового контекста ctx."""
+        return _SequenceStream(self, ctx)
 
 
 class _SequenceStream:
-    kind='sequence'
+    kind = "sequence"
 
-    def __init__(self,sequence,ctx):
-        self._sequence,self._ctx=sequence,ctx
-        self._cache=[]
-        self._state={}
+    def __init__(self, sequence, ctx):
+        self._sequence, self._ctx = sequence, ctx
+        self._cache = []
+        self._state = {}
 
-    def get(self,n):
-        if n<0: raise IndexError('negative sequence index')
+    def get(self, n):
+        """Вернуть элемент с индексом n ≥ 0 в пределах доступного потока."""
+        if n < 0:
+            raise IndexError("negative sequence index")
         self.extend_to(n)
         return self._cache[n]
 
-    def extend_to(self,n):
-        if n<0: raise IndexError('negative sequence index')
-        while len(self._cache)<=n:
-            index=len(self._cache)
-            value=self._sequence.sequence_step(index,self._cache,self._state,self._ctx)
+    def extend_to(self, n):
+        """Обеспечить наличие элемента с индексом n ≥ 0 включительно."""
+        if n < 0:
+            raise IndexError("negative sequence index")
+        while len(self._cache) <= n:
+            index = len(self._cache)
+            value = self._sequence.sequence_step(index, self._cache, self._state, self._ctx)
             self._cache.append(value)
 
     def __len__(self):

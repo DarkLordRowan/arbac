@@ -93,15 +93,16 @@ def save_accelerated_result(
 
     records = []
     for rec in selected:
-        records.append({
-            "k": rec.k,
-            "estimate": (
-                ctx.backend.to_str(rec.estimate, ctx.dps)
-                if rec.estimate is not None else None
-            ),
-            "n_used": rec.n_used,
-            "_task_meta": task_meta,
-        })
+        records.append(
+            {
+                "k": rec.k,
+                "estimate": (
+                    ctx.backend.to_str(rec.estimate, ctx.dps) if rec.estimate is not None else None
+                ),
+                "n_used": rec.n_used,
+                "_task_meta": task_meta,
+            }
+        )
     save_iterations(dir_path / "iterations", records)
 
     # --- result.json ---
@@ -109,8 +110,7 @@ def save_accelerated_result(
         "accelerator": result.accelerator,
         "params": result.params,
         "estimate": (
-            ctx.backend.to_str(result.estimate, ctx.dps)
-            if result.estimate is not None else None
+            ctx.backend.to_str(result.estimate, ctx.dps) if result.estimate is not None else None
         ),
         "n_used": result.n_used,
         "n_max": result.n_max,
@@ -118,7 +118,9 @@ def save_accelerated_result(
         "status": result.status,
         "error": result.error,
         "digits_gained": result.digits_gained,
-        "exact_sum": (ctx.backend.to_str(result.exact_sum,ctx.dps) if result.exact_sum is not None else None),
+        "exact_sum": (
+            ctx.backend.to_str(result.exact_sum, ctx.dps) if result.exact_sum is not None else None
+        ),
         "meta": result.meta,
     }
     _write_json(dir_path / "result.json", result_obj)

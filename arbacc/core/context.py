@@ -32,10 +32,8 @@ class Context:
             raise ValueError(f"bad rounding for {self.backend.name}: {e}")
 
     def number(self, value: Any) -> Any:
+        """Перевести число или числовую строку value в формат и точность контекста."""
         return self.backend.number(value, self.dps)
 
     def __repr__(self) -> str:
-        return (
-            f"Context(backend={self.backend.name}, dps={self.dps}, "
-            f"rounding={self.rounding})"
-        )
+        return f"Context(backend={self.backend.name}, dps={self.dps}, rounding={self.rounding})"

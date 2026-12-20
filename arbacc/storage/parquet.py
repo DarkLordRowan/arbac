@@ -37,35 +37,38 @@ try:
     import pyarrow as pa
     import pyarrow.parquet as pq
 except ImportError as e:
-    raise ImportError(
-        "pyarrow не установлен. Установи: pip install pyarrow"
-    ) from e
+    raise ImportError("pyarrow не установлен. Установи: pip install pyarrow") from e
 
 
 # --- Схемы -----------------------------------------------------------
 
-ITER_SCHEMA = pa.schema([
-    ("task_id", pa.string()),
-    ("k", pa.int32()),
-    ("estimate", pa.string()),
-    ("estimate_f64", pa.float64()),
-    ("n_used", pa.int32()),
-    ("backend", pa.string()),
-    ("dps", pa.int32()),
-    ("series_id", pa.string()),
-    ("noise_id", pa.string()),
-    ("accel_id", pa.string()),
-])
+ITER_SCHEMA = pa.schema(
+    [
+        ("task_id", pa.string()),
+        ("k", pa.int32()),
+        ("estimate", pa.string()),
+        ("estimate_f64", pa.float64()),
+        ("n_used", pa.int32()),
+        ("backend", pa.string()),
+        ("dps", pa.int32()),
+        ("series_id", pa.string()),
+        ("noise_id", pa.string()),
+        ("accel_id", pa.string()),
+    ]
+)
 
-VALUES_SCHEMA = pa.schema([
-    ("task_id", pa.string()),
-    ("k", pa.int32()),
-    ("value", pa.string()),
-    ("value_f64", pa.float64()),
-])
+VALUES_SCHEMA = pa.schema(
+    [
+        ("task_id", pa.string()),
+        ("k", pa.int32()),
+        ("value", pa.string()),
+        ("value_f64", pa.float64()),
+    ]
+)
 
 
 # --- Утилиты --------------------------------------------------------
+
 
 def _safe_float(s: Any) -> float:
     """
@@ -86,6 +89,7 @@ def _safe_float(s: Any) -> float:
 
 
 # --- Iterations -----------------------------------------------------
+
 
 def write_iterations_parquet(
     path: Path,
@@ -134,6 +138,7 @@ def read_iterations_parquet(path: Path) -> list[dict[str, Any]]:
 
 
 # --- Values (postprocess) ------------------------------------------
+
 
 def write_values_parquet(
     path: Path,

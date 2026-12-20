@@ -1,5 +1,6 @@
 # tests/test_errors_log.py
 
+
 def test_errors_log_not_truncated_on_new_run(tmp_path):
     """При новом прогоне errors.log должен очищаться (или помечаться)."""
     from arbacc.runner.errors import ErrorLog

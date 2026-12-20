@@ -20,12 +20,12 @@ from pathlib import Path
 import pytest
 
 # Импорт всех пакетов — заполняет реестр плагинов.
-import arbacc.series        # noqa: F401
-import arbacc.noise         # noqa: F401
+import arbacc.series  # noqa: F401
+import arbacc.noise  # noqa: F401
 import arbacc.accelerators  # noqa: F401
-import arbacc.stopping      # noqa: F401
-import arbacc.postprocess   # noqa: F401
-import arbacc.envelopes     # noqa: F401
+import arbacc.stopping  # noqa: F401
+import arbacc.postprocess  # noqa: F401
+import arbacc.envelopes  # noqa: F401
 
 from arbacc.core import Context
 from arbacc.precision import get_backend, list_backends
@@ -47,6 +47,7 @@ KNOWN = {
 
 
 # --- Фикстуры ---------------------------------------------------------------
+
 
 @pytest.fixture
 def ctx():
@@ -88,11 +89,14 @@ def config_minimal() -> dict:
         "precision": {"backend": "mpmath", "dps": 30},
         "series": [{"type": "zeta", "params": {"s": 3}}],
         "noise": [],
-        "accelerators": [{
-            "type": "aitken_delta2", "params": {},
-            "n_max": 50,
-            "stopping": [{"type": "max_iter", "params": {"n": 20}}],
-        }],
+        "accelerators": [
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 50,
+                "stopping": [{"type": "max_iter", "params": {"n": 20}}],
+            }
+        ],
     }
 
 
@@ -107,16 +111,27 @@ def config_full() -> dict:
         ],
         "noise": [
             {"type": "none", "params": {}, "seed": 0, "applies_to": "all"},
-            {"type": "gaussian",
-             "params": {"sigma": "1e-6", "mode": "absolute"},
-             "seed": 42, "applies_to": ["zeta_s3"]},
+            {
+                "type": "gaussian",
+                "params": {"sigma": "1e-6", "mode": "absolute"},
+                "seed": 42,
+                "applies_to": ["zeta_s3"],
+            },
         ],
         "accelerators": [
-            {"type": "aitken_delta2", "params": {}, "n_max": 50,
-             "stopping": [{"type": "max_iter", "params": {"n": 20}}],
-             "applies_to": "all"},
-            {"type": "wynn_epsilon", "params": {}, "n_max": 30,
-             "stopping": [{"type": "max_iter", "params": {"n": 10}}],
-             "applies_to": {"series": "zeta_s3"}},
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 50,
+                "stopping": [{"type": "max_iter", "params": {"n": 20}}],
+                "applies_to": "all",
+            },
+            {
+                "type": "wynn_epsilon",
+                "params": {},
+                "n_max": 30,
+                "stopping": [{"type": "max_iter", "params": {"n": 10}}],
+                "applies_to": {"series": "zeta_s3"},
+            },
         ],
     }

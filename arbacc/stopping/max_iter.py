@@ -5,8 +5,6 @@
     Предохранитель. Даже если алгоритм не сошёлся и не разошёлся,
     нужно остановиться. Используется как fallback.
 
-Как расширять:
-    Скопируй как шаблон для нового критерия.
 """
 
 from __future__ import annotations
@@ -19,7 +17,11 @@ from arbacc.core.stopping import StoppingBase
 
 @register("stopping", "max_iter")
 class MaxIter(StoppingBase):
-    """Останавливается после N итераций."""
+    """Остановка при state.iteration≥n. Считаются итерации ускорителя, расход исходных членов может
+    быть больше.
+
+    Определение ARBAC.
+    """
 
     name = "max_iter"
     display_name = "maxi"

@@ -11,9 +11,6 @@
     Числа должны быть записаны как строки — иначе float потеряет
     точность ещё до того, как мы их прочитаем.
 
-Как расширять:
-    Если нужен другой формат (JSON, Parquet) — новый класс
-    и @register под новым именем. Ядро менять не нужно.
 """
 
 from __future__ import annotations
@@ -28,7 +25,10 @@ from arbacc.core.series import SeriesBase
 
 @register("series", "from_file")
 class FromFileSeries(SeriesBase):
-    """Ряд, загружаемый из CSV или TXT."""
+    """aₙ — член ряда из CSV или TXT. Для ускорения используются частичные суммы Σⱼ₌₀ⁿaⱼ.
+
+    Определение ARBAC.
+    """
 
     name = "from_file"
     display_name = "file"
@@ -112,8 +112,7 @@ class FromFileSeries(SeriesBase):
                         header = row
                         if column not in header:
                             raise KeyError(
-                                f"Column {column!r} not found in {path}. "
-                                f"Available: {header}"
+                                f"Column {column!r} not found in {path}. Available: {header}"
                             )
                         idx = header.index(column)
                         continue
@@ -149,8 +148,5 @@ class FromFileSeries(SeriesBase):
         """
         values = self._load()
         if n >= len(values):
-            raise IndexError(
-                f"from_file: index {n} out of range "
-                f"(file has {len(values)} values)"
-            )
+            raise IndexError(f"from_file: index {n} out of range (file has {len(values)} values)")
         return ctx.number(values[n])

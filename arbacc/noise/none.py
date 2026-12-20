@@ -5,8 +5,6 @@
     Чтобы в JSON можно было явно указать отсутствие шума, а не
     пропускать поле. Плюс — единообразие: в плане всегда есть noise_id.
 
-Как расширять:
-    Тривиальный шаблон. Для нового шума — см. gaussian.py.
 """
 
 from __future__ import annotations
@@ -19,7 +17,10 @@ from arbacc.core.registry import register
 
 @register("noise", "none")
 class NoNoise(NoiseBase):
-    """Шум, не меняющий значения."""
+    """Тождественный канал yₙ=xₙ. Нужен для контрольного прогона без шума.
+
+    Определение ARBAC.
+    """
 
     name = "none"
     display_name = "none"

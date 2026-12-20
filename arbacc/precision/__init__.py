@@ -12,7 +12,7 @@
 Правило именования:
     mpmath_backend.py → backend "mpmath"
     arb_backend.py    → backend "arb"
-    gmpy2_backend.py  → backend "gmpy2"
+    float64_backend.py → backend "float64"
     Имя в @register_backend может быть любым, но по традиции
     совпадает с именем файла без суффикса _backend.
 

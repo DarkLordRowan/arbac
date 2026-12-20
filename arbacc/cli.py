@@ -13,10 +13,10 @@ CLI для arbacc.
     Логика выполнения — в runner/.
 
 Примеры:
-    py -3 -m arbacc.cli plan examples/config_full.json
-    py -3 -m arbacc.cli run examples/config_full.json
-    py -3 -m arbacc.cli run examples/config_full.json --only-series zeta3
-    py -3 -m arbacc.cli validate examples/config_full.json
+    py -3 -m arbacc.cli plan examples/config_minimal.json
+    py -3 -m arbacc.cli run examples/config_minimal.json
+    py -3 -m arbacc.cli run examples/config_minimal.json --only-series zeta3
+    py -3 -m arbacc.cli validate examples/config_minimal.json
 """
 
 from __future__ import annotations
@@ -27,12 +27,12 @@ from pathlib import Path
 from typing import Any
 
 # Импорт пакетов запускает autodiscovery и регистрирует плагины.
-import arbacc.series        # noqa: F401
-import arbacc.noise         # noqa: F401
+import arbacc.series  # noqa: F401
+import arbacc.noise  # noqa: F401
 import arbacc.accelerators  # noqa: F401
-import arbacc.stopping      # noqa: F401
-import arbacc.postprocess   # noqa: F401
-import arbacc.envelopes     # noqa: F401
+import arbacc.stopping  # noqa: F401
+import arbacc.postprocess  # noqa: F401
+import arbacc.envelopes  # noqa: F401
 
 from arbacc.runner import (
     build_plan,
@@ -81,18 +81,17 @@ def cmd_plan(args: argparse.Namespace) -> int:
         print(f"  ... and {len(post_tasks) - 10} more post tasks")
 
     output_root = Path(
-        args.output
-        or (config.get("output", "out") + "/" + config.get("run_id", "run"))
+        args.output or (config.get("output", "out") + "/" + config.get("run_id", "run"))
     )
     output_root.mkdir(parents=True, exist_ok=True)
 
-    records = (
-        [{"kind": "accel", "task_id": t["task_id"]} for t in accel_tasks]
-        + [{"kind": "post", "task_id": t["task_id"]} for t in post_tasks]
-    )
+    records = [{"kind": "accel", "task_id": t["task_id"]} for t in accel_tasks] + [
+        {"kind": "post", "task_id": t["task_id"]} for t in post_tasks
+    ]
     write_jsonl(output_root / "plan.jsonl", records)
     print(f"Saved plan to {output_root / 'plan.jsonl'}")
     return 0
+
 
 def cmd_validate(args: argparse.Namespace) -> int:
     """Проверяет конфиг."""
@@ -129,6 +128,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
     print(f"[OK] config valid, {len(plan['accel'])} accel + {len(plan['post'])} post tasks")
     return 0
 
+
 def cmd_run(args: argparse.Namespace) -> int:
     """
     Выполняет задачи из конфига.
@@ -149,12 +149,9 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     if args.only_series:
         wanted = set(args.only_series.split(","))
-        accel_tasks = [t for t in accel_tasks
-                       if t["ids"]["series_id"] in wanted]
-        post_tasks = [t for t in post_tasks
-                      if t["ids"]["series_id"] in wanted]
-        print(f"Filtered by series: {len(accel_tasks)} accel, "
-              f"{len(post_tasks)} post")
+        accel_tasks = [t for t in accel_tasks if t["ids"]["series_id"] in wanted]
+        post_tasks = [t for t in post_tasks if t["ids"]["series_id"] in wanted]
+        print(f"Filtered by series: {len(accel_tasks)} accel, {len(post_tasks)} post")
 
     if args.limit:
         accel_tasks = accel_tasks[: args.limit]
@@ -163,8 +160,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"Limited to {len(accel_tasks) + len(post_tasks)} tasks")
 
     output_root = Path(
-        args.output
-        or (config.get("output", "out") + "/" + config.get("run_id", "run"))
+        args.output or (config.get("output", "out") + "/" + config.get("run_id", "run"))
     )
     output_root.mkdir(parents=True, exist_ok=True)
 
@@ -190,8 +186,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     if use_parallel and (accel_tasks or post_tasks):
         from arbacc.runner.execute_batch import execute_batch
 
-        print(f"Parallel mode: {workers} workers, "
-              f"{len(accel_tasks)} accel + {len(post_tasks)} post tasks")
+        print(
+            f"Parallel mode: {workers} workers, "
+            f"{len(accel_tasks)} accel + {len(post_tasks)} post tasks"
+        )
 
         def _on_result(r: dict) -> None:
             status = r.get("status", "?")
@@ -222,8 +220,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     # --- Последовательный путь ---
     total = len(accel_tasks) + len(post_tasks)
-    print(f"Sequential mode: {len(accel_tasks)} accel + "
-          f"{len(post_tasks)} post tasks")
+    print(f"Sequential mode: {len(accel_tasks)} accel + {len(post_tasks)} post tasks")
 
     progress = Progress(total=total)
     errors = ErrorLog(output_root / "errors.log")
@@ -249,10 +246,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             )
         else:
             progress.failed += 1
-            errors.log(task, result.get("error", "?"),
-                       result.get("traceback"))
-            print(f"[{idx}/{total}] FAIL  {task['task_id']} "
-                  f"({result.get('error', '?')})")
+            errors.log(task, result.get("error", "?"), result.get("traceback"))
+            print(f"[{idx}/{total}] FAIL  {task['task_id']} ({result.get('error', '?')})")
         progress.last_task = task["task_id"]
         progress.last_status = result["status"]
         progress.save(output_root / "progress.json")
@@ -262,6 +257,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     # Этап 2: постобработка.
     from arbacc.runner.skip import should_skip_post
+
     for task in post_tasks:
         idx += 1
         if skip_existing and should_skip_post(task, output_root):
@@ -280,10 +276,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             print(f"[{idx}/{total}] SKIP  {task['task_id']}")
         else:
             progress.failed += 1
-            errors.log(task, result.get("error", "?"),
-                       result.get("traceback"))
-            print(f"[{idx}/{total}] FAIL  {task['task_id']} "
-                  f"({result.get('error', '?')})")
+            errors.log(task, result.get("error", "?"), result.get("traceback"))
+            print(f"[{idx}/{total}] FAIL  {task['task_id']} ({result.get('error', '?')})")
         progress.last_task = task["task_id"]
         progress.last_status = result["status"]
         progress.save(output_root / "progress.json")
@@ -291,11 +285,10 @@ def cmd_run(args: argparse.Namespace) -> int:
             return 1
 
     print()
-    print(f"Done: {progress.done}, Failed: {progress.failed}, "
-          f"Skipped: {progress.skipped}")
+    print(f"Done: {progress.done}, Failed: {progress.failed}, Skipped: {progress.skipped}")
     return 0 if progress.failed == 0 else 1
 
-    
+
 def cmd_export(args: argparse.Namespace) -> int:
     """
     Консолидирует output в parquet-файлы для анализа.
@@ -366,14 +359,18 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     print(format_table(df))
     return 0
 
+
 def cmd_experiment_report(args: argparse.Namespace) -> int:
     """Export a precision-preserving report from web experiment JSON."""
     from arbacc.core import Context
     from arbacc.precision import get_backend
     from arbacc.analysis.experiment import build_experiment_matrix, export_experiment_report
+
     try:
         ctx = Context(backend=get_backend(args.backend), dps=args.dps)
-        matrix = build_experiment_matrix(load_config(Path(args.experiment)), ctx, epsilon=args.epsilon)
+        matrix = build_experiment_matrix(
+            load_config(Path(args.experiment)), ctx, epsilon=args.epsilon
+        )
         export_experiment_report(matrix, Path(args.output), ctx)
     except (ValueError, KeyError, OSError, TypeError) as error:
         print(f"[FAIL] {type(error).__name__}: {error}", file=sys.stderr)
@@ -402,20 +399,22 @@ def main() -> int:
     p_run = sub.add_parser("run", help="run experiments")
     p_run.add_argument("config", help="path to config.json")
     p_run.add_argument("--output", help="output root override")
-    p_run.add_argument("--skip-existing", action="store_true",
-                       help="skip already computed tasks")
-    p_run.add_argument("--retry-failed", action="store_true",
-                       help="recompute failed tasks")
-    p_run.add_argument("--abort-on-error", action="store_true",
-                       help="stop on first failure")
+    p_run.add_argument("--skip-existing", action="store_true", help="skip already computed tasks")
+    p_run.add_argument("--retry-failed", action="store_true", help="recompute failed tasks")
+    p_run.add_argument("--abort-on-error", action="store_true", help="stop on first failure")
     p_run.add_argument("--only-series", help="comma-separated series ids")
     p_run.add_argument("--limit", type=int, help="limit number of tasks")
-    p_run.add_argument("--parallel", type=int, default=None,
-                       help="параллельный режим: число процессов "
-                            "(0 = все ядра). Без флага — из settings.")
-    p_run.add_argument("--no-parallel", action="store_true",
-                       help="принудительно последовательный режим, "
-                            "игнорирует PARALLEL_ENABLED из settings")
+    p_run.add_argument(
+        "--parallel",
+        type=int,
+        default=None,
+        help="параллельный режим: число процессов (0 = все ядра). Без флага — из settings.",
+    )
+    p_run.add_argument(
+        "--no-parallel",
+        action="store_true",
+        help="принудительно последовательный режим, игнорирует PARALLEL_ENABLED из settings",
+    )
     p_run.set_defaults(func=cmd_run)
 
     # --- export ---
@@ -423,11 +422,10 @@ def main() -> int:
         "export",
         help="консолидировать output в parquet для анализа",
     )
-    p_export.add_argument("output_root",
-                          help="путь к корню output (например, out/exp_001)")
-    p_export.add_argument("--out-dir", default=None,
-                          help="куда писать сводные parquet "
-                               "(по умолчанию — в output_root)")
+    p_export.add_argument("output_root", help="путь к корню output (например, out/exp_001)")
+    p_export.add_argument(
+        "--out-dir", default=None, help="куда писать сводные parquet (по умолчанию — в output_root)"
+    )
     p_export.set_defaults(func=cmd_export)
 
     # --- analyze ---
@@ -435,17 +433,23 @@ def main() -> int:
         "analyze",
         help="анализ all_results.parquet: min/median/mean/max",
     )
-    p_analyze.add_argument("output_root",
-                           help="путь к корню output (там лежит all_results.parquet)")
-    p_analyze.add_argument("--by", default="accel_id",
-                           help="колонки для группировки через запятую "
-                                "(accel_id, series_id, noise_id, backend, dps)")
-    p_analyze.add_argument("--filter", default=None,
-                           help="фильтр вида 'key=value,key2=value2'")
+    p_analyze.add_argument(
+        "output_root", help="путь к корню output (там лежит all_results.parquet)"
+    )
+    p_analyze.add_argument(
+        "--by",
+        default="accel_id",
+        help="колонки для группировки через запятую (accel_id, series_id, noise_id, backend, dps)",
+    )
+    p_analyze.add_argument("--filter", default=None, help="фильтр вида 'key=value,key2=value2'")
     p_analyze.set_defaults(func=cmd_analyze)
 
-    p_report = sub.add_parser("experiment-report", help="матрица и рейтинг из JSON веб-эксперимента")
-    p_report.add_argument("experiment", help="experiment JSON with seriesList/accelList/seriesAccelList")
+    p_report = sub.add_parser(
+        "experiment-report", help="матрица и рейтинг из JSON веб-эксперимента"
+    )
+    p_report.add_argument(
+        "experiment", help="experiment JSON with seriesList/accelList/seriesAccelList"
+    )
     p_report.add_argument("output", help="destination .json or .csv")
     p_report.add_argument("--backend", default="mpmath")
     p_report.add_argument("--dps", type=int, default=80)

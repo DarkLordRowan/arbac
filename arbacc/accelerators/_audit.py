@@ -1,4 +1,5 @@
 """Opt-in arithmetic events, one JSONL file per process."""
+
 import ast
 from collections import Counter
 from copy import copy
@@ -20,10 +21,16 @@ def denominator_tests(filename):
     for function in ast.walk(tree):
         if not isinstance(function, ast.FunctionDef):
             continue
-        calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)
-                 and isinstance(node.func, ast.Attribute)]
-        divisors = {ast.dump(node.args[1]) for node in calls
-                    if node.func.attr == "div" and len(node.args) >= 2}
+        calls = [
+            node
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        ]
+        divisors = {
+            ast.dump(node.args[1])
+            for node in calls
+            if node.func.attr == "div" and len(node.args) >= 2
+        }
         for node in calls:
             if node.func.attr == "sign" and node.args and ast.dump(node.args[0]) in divisors:
                 sites.add(node.lineno)
@@ -39,6 +46,7 @@ class ObservedBackend:
         return getattr(self.original, name)
 
     def record(self, op, value):
+        """Зафиксировать операцию op и проверяемое значение value в счётчиках."""
         frame = sys._getframe(2)
         if op == "zero_sign_test" and frame.f_lineno in denominator_tests(frame.f_code.co_filename):
             op = "denominator_test"
@@ -47,18 +55,22 @@ class ObservedBackend:
         self.counts[(op, kind, *loc)] += 1
 
     def sign(self, value, dps):
+        """Проверить знак числа value при рабочей точности dps>0."""
         result = self.original.sign(value, dps)
         if result == 0:
             self.record("zero_sign_test", value)
         return result
 
     def div(self, numerator, denominator, dps):
+        """Разделить numerator на ненулевой denominator при dps>0 и зарегистрировать событие."""
         if self.original.sign(denominator, dps) == 0:
             self.record("division_attempt", denominator)
         return self.original.div(numerator, denominator, dps)
 
 
 def instrument(step):
+    """Обернуть функцию шага step для учёта арифметических событий в текущем контексте."""
+
     @wraps(step)
     def wrapped(self, source, state, ctx):
         folder = os.environ.get("ARBAC_EVENT_DIR")
@@ -79,10 +91,17 @@ def instrument(step):
             if counts or status not in ("returned", "full_order", "identity_order_zero"):
                 path = Path(folder)
                 path.mkdir(parents=True, exist_ok=True)
-                row = dict(method=self.name, params=self.params, iteration=state.iteration,
-                           backend=ctx.backend.name,
-                           precision=ctx.dps, status=status, context=ctx.extra.get("audit_case"),
-                           events=[[*key, count] for key, count in counts.items()])
+                row = dict(
+                    method=self.name,
+                    params=self.params,
+                    iteration=state.iteration,
+                    backend=ctx.backend.name,
+                    precision=ctx.dps,
+                    status=status,
+                    context=ctx.extra.get("audit_case"),
+                    events=[[*key, count] for key, count in counts.items()],
+                )
                 with (path / f"events-{os.getpid()}.jsonl").open("a", encoding="utf8") as log:
                     log.write(json.dumps(row, default=str) + "\n")
+
     return wrapped

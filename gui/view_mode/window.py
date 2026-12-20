@@ -17,9 +17,19 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QLineEdit, QTabWidget, QFileDialog, QMessageBox,
-    QListWidget, QListWidgetItem, QSplitter,
+    QMainWindow,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QLabel,
+    QLineEdit,
+    QTabWidget,
+    QFileDialog,
+    QMessageBox,
+    QListWidget,
+    QListWidgetItem,
+    QSplitter,
 )
 from PyQt6.QtCore import Qt
 
@@ -100,7 +110,8 @@ class ViewWindow:
     def _on_browse(self):
         """Диалог выбора папки output."""
         path = QFileDialog.getExistingDirectory(
-            self.window, "Choose output directory",
+            self.window,
+            "Choose output directory",
         )
         if path:
             self._path_edit.setText(path)
@@ -125,9 +136,7 @@ class ViewWindow:
         self._tasks = tasks
         self._task_list.clear()
         if not tasks:
-            self._task_list.addItem(
-                QListWidgetItem("(нет задач — проверь, что accel/ не пуст)")
-            )
+            self._task_list.addItem(QListWidgetItem("(нет задач — проверь, что accel/ не пуст)"))
             return
         for t in tasks:
             item = QListWidgetItem(t.short_label)

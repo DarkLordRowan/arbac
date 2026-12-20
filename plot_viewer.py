@@ -10,7 +10,7 @@ from matplotlib.figure import Figure
 import matplotlib
 
 matplotlib.use("qtagg")
-matplotlib.rcParams['savefig.dpi'] = 300
+matplotlib.rcParams["savefig.dpi"] = 300
 
 from matplotlib.backend_bases import ResizeEvent
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
@@ -42,9 +42,7 @@ class CombinedLocator(Locator):
         base_ticks = self.base_locator()
 
         # Combine with custom ticks
-        all_ticks = list(base_ticks) + [
-            t for t in self.custom_ticks if t not in base_ticks
-        ]
+        all_ticks = list(base_ticks) + [t for t in self.custom_ticks if t not in base_ticks]
         return sorted(set(all_ticks))
 
     def view_limits(self, vmin, vmax):
@@ -175,7 +173,7 @@ class PreviewCanvas(FigureCanvasQTAgg):
             return
         if self.figure is None:
             return
-            
+
         self._in_resize_event = True
         try:
             w = event.size().width() * self.device_pixel_ratio
@@ -183,9 +181,11 @@ class PreviewCanvas(FigureCanvasQTAgg):
 
             if self.target_width_inches > 0 and self.target_height_inches > 0:
                 dpi = w / self.target_width_inches
-                self.figure.set_size_inches(self.target_width_inches, self.target_height_inches, forward=False)
+                self.figure.set_size_inches(
+                    self.target_width_inches, self.target_height_inches, forward=False
+                )
                 self.figure.set_dpi(dpi)
-                
+
             QtWidgets.QWidget.resizeEvent(self, event)
             ResizeEvent("resize_event", self)._process()
             self.draw_idle()
@@ -337,8 +337,11 @@ class PlotWindow(QtWidgets.QMainWindow):
             "y_step": 0,  # 0 = auto
             "x_ticks": [],
             "y_ticks": [],
-            "x_label": ("Число использованных членов m"  # ARBAC_GUI_M_AXIS_V4
-                        if self.data.get("x_axis") == "n_used" else DEFAULT_X_LABEL),
+            "x_label": (
+                "Число использованных членов m"  # ARBAC_GUI_M_AXIS_V4
+                if self.data.get("x_axis") == "n_used"
+                else DEFAULT_X_LABEL
+            ),
             "y_label": DEFAULT_Y_LABEL,
         }
 
@@ -350,35 +353,53 @@ class PlotWindow(QtWidgets.QMainWindow):
                 config_bounds = config.get("bounds", {})
                 if config_bounds and isinstance(config_bounds, dict):
                     self.bounds.update(config_bounds)
-                
+
                 # Load global config
                 config_global = config.get("global_cfg", {})
                 if config_global and isinstance(config_global, dict):
                     self.global_cfg.update(config_global)
-                
+
                 # Load grid settings
                 config_grid = config.get("grid_settings", {})
                 if config_grid and isinstance(config_grid, dict):
                     self.grid_settings.update(config_grid)
-                
+
                 # Load line configs
                 config_lines = config.get("line_configs", [])
                 if config_lines and isinstance(config_lines, list):
                     if len(config_lines) > len(self.line_configs):
-                        print(f"Warning: Config contains {len(config_lines)} lines but data only has {len(self.line_configs)}")
+                        print(
+                            f"Warning: Config contains {len(config_lines)} lines but data only has {len(self.line_configs)}"
+                        )
                     for i, line_cfg in enumerate(config_lines):
                         if i < len(self.line_configs) and isinstance(line_cfg, dict):
                             # Update existing line config with saved values
-                            self.line_configs[i]["name"] = line_cfg.get("name", self.line_configs[i]["name"])
-                            self.line_configs[i]["original_name"] = line_cfg.get("original_name", self.line_configs[i]["original_name"])
+                            self.line_configs[i]["name"] = line_cfg.get(
+                                "name", self.line_configs[i]["name"]
+                            )
+                            self.line_configs[i]["original_name"] = line_cfg.get(
+                                "original_name", self.line_configs[i]["original_name"]
+                            )
                             # Color conversion: saved as 0-255, internal format is 0-1
                             if "color" in line_cfg:
-                                self.line_configs[i]["color"] = [c / 255.0 for c in line_cfg["color"]]
-                            self.line_configs[i]["width"] = line_cfg.get("width", self.line_configs[i]["width"])
-                            self.line_configs[i]["style"] = line_cfg.get("style", self.line_configs[i]["style"])
-                            self.line_configs[i]["marker"] = line_cfg.get("marker", self.line_configs[i]["marker"])
-                            self.line_configs[i]["marker_size"] = line_cfg.get("marker_size", self.line_configs[i]["marker_size"])
-                            self.line_configs[i]["visible"] = line_cfg.get("visible", self.line_configs[i]["visible"])
+                                self.line_configs[i]["color"] = [
+                                    c / 255.0 for c in line_cfg["color"]
+                                ]
+                            self.line_configs[i]["width"] = line_cfg.get(
+                                "width", self.line_configs[i]["width"]
+                            )
+                            self.line_configs[i]["style"] = line_cfg.get(
+                                "style", self.line_configs[i]["style"]
+                            )
+                            self.line_configs[i]["marker"] = line_cfg.get(
+                                "marker", self.line_configs[i]["marker"]
+                            )
+                            self.line_configs[i]["marker_size"] = line_cfg.get(
+                                "marker_size", self.line_configs[i]["marker_size"]
+                            )
+                            self.line_configs[i]["visible"] = line_cfg.get(
+                                "visible", self.line_configs[i]["visible"]
+                            )
             except Exception as e:
                 print(f"Warning: Failed to load config section: {e}. Using defaults.")
 
@@ -444,9 +465,7 @@ class PlotWindow(QtWidgets.QMainWindow):
         # Legend title font size
         self.spin_legend_title_fontsize = QtWidgets.QSpinBox()
         self.spin_legend_title_fontsize.setRange(4, 72)
-        self.spin_legend_title_fontsize.setValue(
-            self.global_cfg["legend_title_fontsize"]
-        )
+        self.spin_legend_title_fontsize.setValue(self.global_cfg["legend_title_fontsize"])
         self.spin_legend_title_fontsize.valueChanged.connect(self.on_global_changed)
         global_layout.addRow("Title Font Size:", self.spin_legend_title_fontsize)
 
@@ -468,9 +487,7 @@ class PlotWindow(QtWidgets.QMainWindow):
         # Show grid info
         grid_info = QtWidgets.QLabel(f"Grid: {self.grid_type}")
         if self.grid_type == "Symlog":
-            grid_info.setText(
-                f"Grid: {self.grid_type} (log_linthresh={self.log_linthresh})"
-            )
+            grid_info.setText(f"Grid: {self.grid_type} (log_linthresh={self.log_linthresh})")
         global_layout.addRow(grid_info)
 
         self.panel_layout.addWidget(global_group)
@@ -590,9 +607,7 @@ class PlotWindow(QtWidgets.QMainWindow):
             # Main container for each line
             line_container = QtWidgets.QFrame()
             line_container.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
-            line_container.setStyleSheet(
-                "QFrame { border: 1px solid #666; border-radius: 3px; }"
-            )
+            line_container.setStyleSheet("QFrame { border: 1px solid #666; border-radius: 3px; }")
             line_container.setProperty("line_id", idx)
             line_main_layout = QtWidgets.QVBoxLayout(line_container)
             line_main_layout.setContentsMargins(4, 4, 4, 4)
@@ -608,9 +623,7 @@ class PlotWindow(QtWidgets.QMainWindow):
             btn_expand.setCheckable(True)
             btn_expand.setChecked(False)
             btn_expand.setToolTip("Show/Hide details")
-            btn_expand.setStyleSheet(
-                "QPushButton { font-weight: bold; font-size: 10px; }"
-            )
+            btn_expand.setStyleSheet("QPushButton { font-weight: bold; font-size: 10px; }")
 
             # Visibility checkbox (compact)
             cb_vis = QtWidgets.QCheckBox()
@@ -720,9 +733,7 @@ class PlotWindow(QtWidgets.QMainWindow):
             # Marker row with size
             marker_row = QtWidgets.QHBoxLayout()
             combo_marker = QtWidgets.QComboBox()
-            combo_marker.addItems(
-                ["None", "Circle", "Square", "Triangle", "Cross", "Star", "Plus"]
-            )
+            combo_marker.addItems(["None", "Circle", "Square", "Triangle", "Cross", "Star", "Plus"])
             combo_marker.setCurrentText(cfg.get("marker", "None"))
             combo_marker.currentTextChanged.connect(
                 lambda text, c=line_container: self.update_line_cfg(
@@ -766,10 +777,8 @@ class PlotWindow(QtWidgets.QMainWindow):
         self.global_cfg["font_size"] = self.spin_font_size.value()
         self.global_cfg["legend_frame"] = self.cb_legend_frame.isChecked()
         self.global_cfg["legend_title"] = self.edit_legend_title.text()
-        self.global_cfg["legend_title_fontsize"] = (
-            self.spin_legend_title_fontsize.value()
-        )
-        
+        self.global_cfg["legend_title_fontsize"] = self.spin_legend_title_fontsize.value()
+
         old_w = self.global_cfg.get("fig_width")
         old_h = self.global_cfg.get("fig_height")
         new_w = self.spin_fig_width.value()
@@ -1057,12 +1066,8 @@ class PlotWindow(QtWidgets.QMainWindow):
             )
 
         font_size = self.global_cfg["font_size"]
-        self.ax.set_xlabel(
-            self.grid_settings.get("x_label", DEFAULT_X_LABEL), fontsize=font_size
-        )
-        self.ax.set_ylabel(
-            self.grid_settings.get("y_label", DEFAULT_Y_LABEL), fontsize=font_size
-        )
+        self.ax.set_xlabel(self.grid_settings.get("x_label", DEFAULT_X_LABEL), fontsize=font_size)
+        self.ax.set_ylabel(self.grid_settings.get("y_label", DEFAULT_Y_LABEL), fontsize=font_size)
 
         # Data is already symlog-transformed, so always use linear scale
         self.ax.set_yscale("linear")
@@ -1073,9 +1078,7 @@ class PlotWindow(QtWidgets.QMainWindow):
                 FuncFormatter(symlog_grid_formatter_factory(self.log_linthresh))
             )
         else:
-            self.ax.yaxis.set_major_formatter(
-                FuncFormatter(lambda y, pos: format_grid_value(y))
-            )
+            self.ax.yaxis.set_major_formatter(FuncFormatter(lambda y, pos: format_grid_value(y)))
 
         # Set initial bounds from exported data
         self._updating_from_plot = True
@@ -1120,9 +1123,7 @@ class PlotWindow(QtWidgets.QMainWindow):
             title = self.global_cfg["legend_title"]
             if title:
                 legend_kwargs["title"] = title
-                legend_kwargs["title_fontsize"] = self.global_cfg[
-                    "legend_title_fontsize"
-                ]
+                legend_kwargs["title_fontsize"] = self.global_cfg["legend_title_fontsize"]
 
             if loc == "outside right":
                 legend_kwargs.update(
@@ -1163,30 +1164,27 @@ class PlotWindow(QtWidgets.QMainWindow):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, "Save Config", "", "JSON Files (*.json)"
         )
-        
+
         if not path:
             return
-        
+
         # Ensure .json extension
         if not path.endswith(".json"):
             path += ".json"
-        
+
         # Build config dictionary
         config_data = {
-            "grid": {
-                "type": self.grid_type,
-                "log_linthresh": self.log_linthresh
-            },
+            "grid": {"type": self.grid_type, "log_linthresh": self.log_linthresh},
             "bounds": self.bounds,
             "lines": [],
             "config": {
                 "bounds": self.bounds,
                 "global_cfg": self.global_cfg,
                 "grid_settings": self.grid_settings,
-                "line_configs": []
-            }
+                "line_configs": [],
+            },
         }
-        
+
         # Add line data and configs
         for cfg in self.line_configs:
             # Original line data
@@ -1199,10 +1197,10 @@ class PlotWindow(QtWidgets.QMainWindow):
                 "style": cfg["style"],
                 "marker": cfg["marker"],
                 "marker_size": cfg["marker_size"],
-                "visible": cfg["visible"]
+                "visible": cfg["visible"],
             }
             config_data["lines"].append(line_data)
-            
+
             # Config for this line (without x/y data)
             line_config = {
                 "name": cfg["name"],
@@ -1212,17 +1210,19 @@ class PlotWindow(QtWidgets.QMainWindow):
                 "style": cfg["style"],
                 "marker": cfg["marker"],
                 "marker_size": cfg["marker_size"],
-                "visible": cfg["visible"]
+                "visible": cfg["visible"],
             }
             config_data["config"]["line_configs"].append(line_config)
-        
+
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(config_data, f, indent=2, ensure_ascii=False)
             print(f"Configuration saved to: {path}")
         except Exception as e:
             print(f"Failed to save configuration: {e}")
-            QtWidgets.QMessageBox.critical(self, "Error", f"Failed to save configuration:\n{str(e)}")
+            QtWidgets.QMessageBox.critical(
+                self, "Error", f"Failed to save configuration:\n{str(e)}"
+            )
 
 
 if __name__ == "__main__":

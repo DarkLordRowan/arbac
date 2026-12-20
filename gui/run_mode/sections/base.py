@@ -20,7 +20,10 @@ from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
     QToolButton,
 )
 
@@ -54,9 +57,7 @@ class BaseSection(QWidget):
         self._toggle.setText(self.TITLE)
         self._toggle.setCheckable(True)
         self._toggle.setChecked(True)
-        self._toggle.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-        )
+        self._toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._toggle.setArrowType(Qt.ArrowType.DownArrow)
         self._toggle.setStyleSheet(
             "QToolButton { text-align: left; padding: 6px; "
@@ -116,9 +117,7 @@ class BaseSection(QWidget):
         """Сворачивает / разворачивает тело."""
         visible = self._toggle.isChecked()
         self._body.setVisible(visible)
-        self._toggle.setArrowType(
-            Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow
-        )
+        self._toggle.setArrowType(Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow)
 
     def _cards(self) -> list[NodeCard]:
         """Возвращает список карточек (без stretch)."""
@@ -160,10 +159,12 @@ class BaseSection(QWidget):
         """Добавить карточку с типом по умолчанию."""
         types = list_registered(self.KIND).get(self.KIND, [])
         default_type = types[0] if types else ""
-        self._add_card({
-            "type": default_type,
-            "params": {},
-        })
+        self._add_card(
+            {
+                "type": default_type,
+                "params": {},
+            }
+        )
         self.changed.emit()
 
     def _on_card_duplicated(self, card: NodeCard):

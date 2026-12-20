@@ -116,9 +116,7 @@ def setup() -> Path:
         except Exception:
             pass
 
-    fmt = logging.Formatter(
-        "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-    )
+    fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
     # File handler — на сессию. Без ротации: каждая сессия короткая.
     try:
@@ -172,13 +170,12 @@ def install_excepthook() -> None:
         if issubclass(exc_type, KeyboardInterrupt):
             sys.__excepthook__(exc_type, exc_value, exc_tb)
             return
-        tb_text = "".join(
-            traceback.format_exception(exc_type, exc_value, exc_tb)
-        )
+        tb_text = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
         log.error("Unhandled exception:\n%s", tb_text)
 
         try:
             from PyQt6.QtWidgets import QApplication, QMessageBox
+
             app = QApplication.instance()
             if app is None:
                 return
@@ -205,7 +202,9 @@ def log_exception(name: str, msg: str) -> None:
     Логирует текущее исключение с полным traceback.
     """
     get_logger(name).error(
-        "%s\n%s", msg, traceback.format_exc(),
+        "%s\n%s",
+        msg,
+        traceback.format_exc(),
     )
 
 

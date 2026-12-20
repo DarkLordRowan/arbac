@@ -18,8 +18,13 @@ from typing import Any
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QPushButton, QFrame,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QComboBox,
+    QPushButton,
+    QFrame,
 )
 
 from arbacc.core.registry import list_registered, get
@@ -127,8 +132,7 @@ class _StoppingRow(QFrame):
 
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.setStyleSheet(
-            "QFrame { background: #2a2a2a; border: 1px solid #444; "
-            "border-radius: 3px; }"
+            "QFrame { background: #2a2a2a; border: 1px solid #444; border-radius: 3px; }"
         )
 
         outer = QVBoxLayout(self)

@@ -89,8 +89,10 @@ class RunWorker(QThread):
 
             self._log.info(
                 "starting: config=%s, output=%s, parallel=%s, workers=%s",
-                self._config_path, self._output_root,
-                use_parallel, workers,
+                self._config_path,
+                self._output_root,
+                use_parallel,
+                workers,
             )
 
             if use_parallel:
@@ -100,6 +102,7 @@ class RunWorker(QThread):
 
         except Exception as e:
             import traceback
+
             tb = traceback.format_exc()
             self._log.error("RunWorker crashed:\n%s", tb)
             self.finished_fail.emit(f"{type(e).__name__}: {e}\n{tb}")
@@ -112,8 +115,12 @@ class RunWorker(QThread):
         """Последовательный путь — исходная логика."""
         from arbacc.cli import load_config
         from arbacc.runner import (
-            build_plan, execute_accel, execute_post, should_skip,
-            Progress, ErrorLog,
+            build_plan,
+            execute_accel,
+            execute_post,
+            should_skip,
+            Progress,
+            ErrorLog,
         )
 
         config = load_config(Path(self._config_path))
@@ -124,12 +131,8 @@ class RunWorker(QThread):
 
         if self._only_series:
             wanted = set(self._only_series.split(","))
-            accel_tasks = [
-                t for t in accel_tasks if t["ids"]["series_id"] in wanted
-            ]
-            post_tasks = [
-                t for t in post_tasks if t["ids"]["series_id"] in wanted
-            ]
+            accel_tasks = [t for t in accel_tasks if t["ids"]["series_id"] in wanted]
+            post_tasks = [t for t in post_tasks if t["ids"]["series_id"] in wanted]
 
         if self._limit:
             accel_tasks = accel_tasks[: self._limit]
@@ -138,8 +141,7 @@ class RunWorker(QThread):
 
         total = len(accel_tasks) + len(post_tasks)
         output_root = Path(
-            self._output_root
-            or (config.get("output", "out") + "/" + config.get("run_id", "run"))
+            self._output_root or (config.get("output", "out") + "/" + config.get("run_id", "run"))
         )
         output_root.mkdir(parents=True, exist_ok=True)
 
@@ -165,7 +167,13 @@ class RunWorker(QThread):
                 continue
             result = execute_accel(task, output_root)
             self._handle_result(
-                idx, total, task, result, progress, errors, output_root,
+                idx,
+                total,
+                task,
+                result,
+                progress,
+                errors,
+                output_root,
             )
 
         # Post
@@ -177,13 +185,18 @@ class RunWorker(QThread):
                 idx += 1
                 result = execute_post(task, output_root)
                 self._handle_result(
-                    idx, total, task, result, progress, errors, output_root,
+                    idx,
+                    total,
+                    task,
+                    result,
+                    progress,
+                    errors,
+                    output_root,
                 )
 
         self.log_line.emit(
             f"Done: {progress.done}, Failed: {progress.failed}, "
-            f"Skipped: {progress.skipped}"
-            + (" [STOPPED]" if stopped else "")
+            f"Skipped: {progress.skipped}" + (" [STOPPED]" if stopped else "")
         )
         if stopped:
             self.finished_stopped.emit()
@@ -191,7 +204,14 @@ class RunWorker(QThread):
             self.finished_ok.emit()
 
     def _handle_result(
-        self, idx, total, task, result, progress, errors, output_root: Path,
+        self,
+        idx,
+        total,
+        task,
+        result,
+        progress,
+        errors,
+        output_root: Path,
     ) -> None:
         """Обновляет Progress / ErrorLog / emits по результату."""
         status = result["status"]
@@ -201,20 +221,16 @@ class RunWorker(QThread):
             self.log_line.emit(f"[{idx}/{total}] OK    {tid}")
         elif status == "skipped":
             progress.skipped += 1
-            self.log_line.emit(
-                f"[{idx}/{total}] SKIP  {tid} "
-                f"({result.get('error', '?')})"
-            )
+            self.log_line.emit(f"[{idx}/{total}] SKIP  {tid} ({result.get('error', '?')})")
         else:
             progress.failed += 1
-            errors.log(task, result.get("error", "?"),
-                       result.get("traceback"))
+            errors.log(task, result.get("error", "?"), result.get("traceback"))
             self._log.warning(
-                "task failed: %s — %s", tid, result.get("error", "?"),
+                "task failed: %s — %s",
+                tid,
+                result.get("error", "?"),
             )
-            self.log_line.emit(
-                f"[{idx}/{total}] FAIL  {tid} ({result.get('error', '?')})"
-            )
+            self.log_line.emit(f"[{idx}/{total}] FAIL  {tid} ({result.get('error', '?')})")
         progress.last_task = tid
         progress.last_status = status
         progress.save(output_root / "progress.json")
@@ -238,12 +254,8 @@ class RunWorker(QThread):
 
         if self._only_series:
             wanted = set(self._only_series.split(","))
-            accel_tasks = [
-                t for t in accel_tasks if t["ids"]["series_id"] in wanted
-            ]
-            post_tasks = [
-                t for t in post_tasks if t["ids"]["series_id"] in wanted
-            ]
+            accel_tasks = [t for t in accel_tasks if t["ids"]["series_id"] in wanted]
+            post_tasks = [t for t in post_tasks if t["ids"]["series_id"] in wanted]
 
         if self._limit:
             accel_tasks = accel_tasks[: self._limit]
@@ -251,8 +263,7 @@ class RunWorker(QThread):
             post_tasks = post_tasks[:remaining]
 
         output_root = Path(
-            self._output_root
-            or (config.get("output", "out") + "/" + config.get("run_id", "run"))
+            self._output_root or (config.get("output", "out") + "/" + config.get("run_id", "run"))
         )
         output_root.mkdir(parents=True, exist_ok=True)
 
@@ -267,11 +278,11 @@ class RunWorker(QThread):
                 self.log_line.emit(f"SKIP  {tid}")
             else:
                 self._log.warning(
-                    "task failed: %s — %s", tid, r.get("error", "?"),
+                    "task failed: %s — %s",
+                    tid,
+                    r.get("error", "?"),
                 )
-                self.log_line.emit(
-                    f"FAIL  {tid} ({r.get('error', '?')})"
-                )
+                self.log_line.emit(f"FAIL  {tid} ({r.get('error', '?')})")
 
         def _on_progress(done: int, total: int, task_id: str) -> None:
             self.progress.emit(done, total, task_id)
@@ -283,8 +294,7 @@ class RunWorker(QThread):
             {"accel": accel_tasks, "post": post_tasks},
             output_root,
             workers=workers,
-            skip_existing=self._skip_existing
-                or config.get("skip_existing", False),
+            skip_existing=self._skip_existing or config.get("skip_existing", False),
             on_result=_on_result,
             on_progress=_on_progress,
             is_stopped=_is_stopped,

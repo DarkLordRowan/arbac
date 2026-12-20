@@ -29,12 +29,13 @@ class AppState:
         config_dict         — словарь текущего конфига (для быстрого
                               доступа без повторного чтения файла)
     """
+
     current_config_path: Path | None = None
     last_output_root: Path | None = None
     config_dict: dict = field(default_factory=dict)
-    
+
     # Новое:
-    mode: str = "edit"                # "edit" | "analysis"
-    visualise_on: bool = False        # живой предпросмотр
+    mode: str = "edit"  # "edit" | "analysis"
+    visualise_on: bool = False  # живой предпросмотр
     preview_task: dict | None = None  # задача для предпросмотра
-    preview_data: Any = None          # AccelData после предпросмотра
+    preview_data: Any = None  # AccelData после предпросмотра

@@ -33,16 +33,24 @@ def no_messagebox(monkeypatch):
     Validate / Run / Save, зависнут на модальном диалоге.
     """
     from PyQt6.QtWidgets import QMessageBox
+
     monkeypatch.setattr(
-        QMessageBox, "information", staticmethod(lambda *a, **k: None),
+        QMessageBox,
+        "information",
+        staticmethod(lambda *a, **k: None),
     )
     monkeypatch.setattr(
-        QMessageBox, "warning", staticmethod(lambda *a, **k: None),
+        QMessageBox,
+        "warning",
+        staticmethod(lambda *a, **k: None),
     )
     monkeypatch.setattr(
-        QMessageBox, "critical", staticmethod(lambda *a, **k: None),
+        QMessageBox,
+        "critical",
+        staticmethod(lambda *a, **k: None),
     )
     monkeypatch.setattr(
-        QMessageBox, "question",
+        QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.No),
     )

@@ -6,8 +6,6 @@
     оценок: если они совпадают в первых `min_digits` знаках —
     считаем, что алгоритм сошёлся.
 
-Как расширять:
-    Для другого определения стабилизации — новый класс.
 """
 
 from __future__ import annotations
@@ -20,9 +18,10 @@ from arbacc.core.stopping import StoppingBase
 
 @register("stopping", "digits_stable")
 class DigitsStable(StoppingBase):
-    """
-    Останавливается, когда последние `window` оценок совпадают
-    в первых `min_digits` знаках.
+    """Для каждого раннего элемента в свежем окне проверяем digits_of(xᵢ,x_last)≥min_digits. Окно
+    ≥2. Это оценка стабильности без знания предела.
+
+    Определение ARBAC.
     """
 
     name = "digits_stable"
@@ -64,7 +63,7 @@ class DigitsStable(StoppingBase):
         if window < 2:
             raise ValueError("digits_stable requires at least two estimates")
         history = state.history
-        if min(len(history), state.extra.get("fresh_history_length",len(history))) < window:
+        if min(len(history), state.extra.get("fresh_history_length", len(history))) < window:
             return False
 
         last = history[-1]
@@ -74,7 +73,5 @@ class DigitsStable(StoppingBase):
             if d < min_digits:
                 return False
 
-        self._reason = (
-            f"digits_stable(window={window}, min_digits={min_digits})"
-        )
+        self._reason = f"digits_stable(window={window}, min_digits={min_digits})"
         return True

@@ -68,9 +68,12 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
 
     precisions = expand_all([config.get("precision", {})])
     from arbacc.precision import list_backends
+
     for prec in precisions:
-        if prec.get('backend','mpmath')=='float64' and (prec.get('dps')!=15 or prec.get('rounding','nearest')!='nearest'):
-            errors.append('float64 requires dps=15 and rounding=nearest')
+        if prec.get("backend", "mpmath") == "float64" and (
+            prec.get("dps") != 15 or prec.get("rounding", "nearest") != "nearest"
+        ):
+            errors.append("float64 requires dps=15 and rounding=nearest")
     series_list = expand_all(config.get("series", []))
 
     # Нормализация exact_sum: переносим из верхнего уровня в params.
@@ -84,11 +87,13 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     noise_list = expand_all(config.get("noise", []))
     if not noise_list:
         # Implicit none.
-        noise_list = [{
-            "type": "none",
-            "params": {},
-            "seed": 0,
-        }]
+        noise_list = [
+            {
+                "type": "none",
+                "params": {},
+                "seed": 0,
+            }
+        ]
 
     accel_list = expand_all(config.get("accelerators", []))
     pp_global = expand_all(config.get("postprocess", []))
@@ -124,7 +129,9 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                 if not matches(noise.get("applies_to"), {"series": series_id}):
                     continue
                 noise_id = node_id(
-                    "noise", noise["type"], _params_of(noise),
+                    "noise",
+                    noise["type"],
+                    _params_of(noise),
                     extra={"seed": noise.get("seed")},
                 )
 
@@ -138,7 +145,9 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         continue
 
                     accel_id = node_id(
-                        "accelerators", accel["type"], _params_of(accel),
+                        "accelerators",
+                        accel["type"],
+                        _params_of(accel),
                         extra={
                             "dps": prec.get("dps"),
                             "backend": prec.get("backend"),
@@ -161,22 +170,50 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                     if "stopping_mode" not in accel_stripped:
                         accel_stripped["stopping_mode"] = DEFAULT_STOPPING_MODE
 
-                    scope = {"series":series_id, "noise":noise_id, "accelerator":accel_id, "accel":accel_id}
+                    scope = {
+                        "series": series_id,
+                        "noise": noise_id,
+                        "accelerator": accel_id,
+                        "accel": accel_id,
+                    }
                     merged_env = _merge(
-                        [e for e in env_global if matches(e.get("applies_to"),scope)],
-                        [e for e in expand_all(accel.get("envelopes", [])) if matches(e.get("applies_to"),scope)],
+                        [e for e in env_global if matches(e.get("applies_to"), scope)],
+                        [
+                            e
+                            for e in expand_all(accel.get("envelopes", []))
+                            if matches(e.get("applies_to"), scope)
+                        ],
                         "envelopes",
                     )
 
-                    online = [dict(type=e["type"], params=_params_of(e)) for e in merged_env
-                              if _params_of(e).get("run_mode") == "during" and _is_valid("envelopes", e)]
+                    online = [
+                        dict(type=e["type"], params=_params_of(e))
+                        for e in merged_env
+                        if _params_of(e).get("run_mode") == "during" and _is_valid("envelopes", e)
+                    ]
                     if online:
                         encoded = json.dumps(online, sort_keys=True).encode()
                         accel_id += "_env" + hashlib.sha256(encoded).hexdigest()[:12]
                         accel_stripped["online_envelopes"] = online
 
-                    policy={k:accel_stripped[k] for k in ('shadow_stop','online_smoothing','jump_detection') if accel_stripped.get(k)}
-                    if policy:accel_id += '_policy'+hashlib.sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()[:12]
+                    policy = {
+                        k: accel_stripped[k]
+                        for k in ("shadow_stop", "online_smoothing", "jump_detection")
+                        if accel_stripped.get(k)
+                    }
+                    # Stop type, budget and return policy are part of the output identity.
+                    # Retain legacy paths for plans not using the new criterion.
+                    if any(c["type"] == "prefix_guard" for c in accel_stripped["stopping"]):
+                        policy.update(
+                            {k: accel_stripped[k] for k in ("stopping", "n_max", "stopping_mode")}
+                        )
+                    if policy:
+                        accel_id += (
+                            "_policy"
+                            + hashlib.sha256(
+                                json.dumps(policy, sort_keys=True).encode()
+                            ).hexdigest()[:12]
+                        )
                     accel_task = {
                         "kind": "accel",
                         "precision": prec,
@@ -202,25 +239,29 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         if not _is_valid("postprocess", pp):
                             continue
                         pp_id = node_id(
-                            "postprocess", pp["type"], _params_of(pp),
+                            "postprocess",
+                            pp["type"],
+                            _params_of(pp),
                             extra={"dps": prec.get("dps")},
                         )
-                        post_tasks.append({
-                            "kind": "post",
-                            "parent_task_id": accel_task["task_id"],
-                            "precision": prec,
-                            "series": _strip(series),
-                            "noise": _strip(noise),
-                            "accelerator": accel_stripped,
-                            "postprocess": _strip(pp),
-                            "envelope": None,
-                            "ids": {
-                                **accel_task["ids"],
-                                "post_id": pp_id,
-                                "env_id": None,
-                            },
-                            "task_id": f"{accel_task['task_id']}__{pp_id}",
-                        })
+                        post_tasks.append(
+                            {
+                                "kind": "post",
+                                "parent_task_id": accel_task["task_id"],
+                                "precision": prec,
+                                "series": _strip(series),
+                                "noise": _strip(noise),
+                                "accelerator": accel_stripped,
+                                "postprocess": _strip(pp),
+                                "envelope": None,
+                                "ids": {
+                                    **accel_task["ids"],
+                                    "post_id": pp_id,
+                                    "env_id": None,
+                                },
+                                "task_id": f"{accel_task['task_id']}__{pp_id}",
+                            }
+                        )
 
                     for env in merged_env:
                         if _params_of(env).get("run_mode") == "during":
@@ -228,25 +269,29 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         if not _is_valid("envelopes", env):
                             continue
                         env_id = node_id(
-                            "envelopes", env["type"], _params_of(env),
+                            "envelopes",
+                            env["type"],
+                            _params_of(env),
                             extra={"dps": prec.get("dps")},
                         )
-                        post_tasks.append({
-                            "kind": "post",
-                            "parent_task_id": accel_task["task_id"],
-                            "precision": prec,
-                            "series": _strip(series),
-                            "noise": _strip(noise),
-                            "accelerator": accel_stripped,
-                            "postprocess": None,
-                            "envelope": _strip(env),
-                            "ids": {
-                                **accel_task["ids"],
-                                "post_id": None,
-                                "env_id": env_id,
-                            },
-                            "task_id": f"{accel_task['task_id']}__{env_id}",
-                        })
+                        post_tasks.append(
+                            {
+                                "kind": "post",
+                                "parent_task_id": accel_task["task_id"],
+                                "precision": prec,
+                                "series": _strip(series),
+                                "noise": _strip(noise),
+                                "accelerator": accel_stripped,
+                                "postprocess": None,
+                                "envelope": _strip(env),
+                                "ids": {
+                                    **accel_task["ids"],
+                                    "post_id": None,
+                                    "env_id": env_id,
+                                },
+                                "task_id": f"{accel_task['task_id']}__{env_id}",
+                            }
+                        )
 
     accel_tasks.sort(key=lambda t: t["task_id"])
     post_tasks.sort(key=lambda t: t["task_id"])

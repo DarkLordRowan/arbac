@@ -1,0 +1,209 @@
+{
+  "noise": [
+    {
+      "type": "none",
+      "params": {},
+      "seed": 0
+    }
+  ],
+  "precision": {
+    "backend": "float64",
+    "dps": 15
+  },
+  "series": [
+    {
+      "type": "rump_seq6",
+      "params": {
+        "x": "0",
+        "evaluation": "backend_shared"
+      }
+    }
+  ],
+  "accelerators": [
+    {
+      "type": "aitken_guarded",
+      "params": {
+        "order": 4
+      },
+      "n_max": 400,
+      "shadow_stop": false,
+      "stopping": [
+        {
+          "type": "prefix_guard",
+          "params": {
+            "candidate": "median5",
+            "mode": "rise",
+            "band_kind": "quantile",
+            "window": 5,
+            "long_window": 11,
+            "confirm": 2,
+            "votes": 2,
+            "atol": "1e-10",
+            "rtol": "1e-10"
+          }
+        }
+      ]
+    },
+    {
+      "type": "aitken_guarded",
+      "params": {
+        "order": 4
+      },
+      "n_max": 400,
+      "shadow_stop": false,
+      "stopping": [
+        {
+          "type": "prefix_guard",
+          "params": {
+            "candidate": "median5",
+            "mode": "rise",
+            "band_kind": "range",
+            "window": 5,
+            "long_window": 11,
+            "confirm": 2,
+            "votes": 2,
+            "atol": "1e-10",
+            "rtol": "1e-10"
+          }
+        }
+      ]
+    },
+    {
+      "type": "aitken_guarded",
+      "params": {
+        "order": 4
+      },
+      "n_max": 400,
+      "shadow_stop": true,
+      "stopping": [
+        {
+          "type": "prefix_guard",
+          "params": {
+            "candidate": "median5",
+            "mode": "rise",
+            "band_kind": "quantile",
+            "window": 5,
+            "long_window": 11,
+            "confirm": 2,
+            "votes": 2,
+            "atol": "1e-10",
+            "rtol": "1e-10"
+          }
+        }
+      ],
+      "online_smoothing": {
+        "type": "hampel",
+        "window": 5
+      }
+    },
+    {
+      "type": "mobius_window",
+      "params": {
+        "branch": "repelling"
+      },
+      "n_max": 400,
+      "shadow_stop": true,
+      "stopping": [
+        {
+          "type": "prefix_guard",
+          "params": {
+            "candidate": "median5",
+            "mode": "rise",
+            "band_kind": "quantile",
+            "window": 5,
+            "long_window": 11,
+            "confirm": 2,
+            "votes": 2,
+            "atol": "1e-10",
+            "rtol": "1e-10",
+            "arm": "source_turn"
+          }
+        }
+      ]
+    },
+    {
+      "type": "sidi_adaptive",
+      "params": {
+        "order": 4,
+        "m": 2,
+        "solver": "scaled_svd",
+        "on_exhaustion": "continue",
+        "diagnostics": "on"
+      },
+      "n_max": 400,
+      "shadow_stop": false,
+      "stopping": [
+        {
+          "type": "prefix_guard",
+          "params": {
+            "candidate": "median5",
+            "mode": "rise",
+            "band_kind": "quantile",
+            "window": 5,
+            "long_window": 11,
+            "confirm": 2,
+            "votes": 2,
+            "atol": "1e-10",
+            "rtol": "1e-10"
+          }
+        }
+      ],
+      "online_smoothing": {
+        "type": "ema",
+        "window": 5
+      }
+    },
+    {
+      "type": "mobius_window",
+      "params": {
+        "branch": "repelling",
+        "model": "reciprocal"
+      },
+      "n_max": 400,
+      "shadow_stop": true,
+      "stopping": [
+        {
+          "type": "prefix_guard",
+          "params": {
+            "candidate": "median5",
+            "mode": "rise",
+            "band_kind": "quantile",
+            "window": 5,
+            "long_window": 11,
+            "confirm": 2,
+            "votes": 2,
+            "atol": "1e-10",
+            "rtol": "1e-10",
+            "arm": "source_turn"
+          }
+        }
+      ]
+    }
+  ],
+  "envelopes": [
+    {
+      "type": "mad_band",
+      "params": {
+        "window": 9,
+        "run_mode": "during",
+        "used_as": "observer"
+      }
+    },
+    {
+      "type": "turning_band",
+      "params": {
+        "window": 9,
+        "run_mode": "during",
+        "used_as": "observer"
+      }
+    },
+    {
+      "type": "predictive_quantile",
+      "params": {
+        "window": 9,
+        "run_mode": "during",
+        "used_as": "observer"
+      }
+    }
+  ]
+}

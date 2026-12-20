@@ -14,6 +14,7 @@ import pytest
 @pytest.fixture
 def overview(qapp):
     from gui.view_mode.tabs import OverviewTab
+
     tab = OverviewTab()
     yield tab
     tab.deleteLater()
@@ -73,6 +74,4 @@ def test_legend_picks_up_new_lines(overview, ctx):
     )
 
     # В легенде теперь должна быть одна запись.
-    assert len(legend.items) == 1, (
-        f"после add_line в легенде {len(legend.items)} записей"
-    )
+    assert len(legend.items) == 1, f"после add_line в легенде {len(legend.items)} записей"

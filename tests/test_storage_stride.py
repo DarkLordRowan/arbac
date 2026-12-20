@@ -20,6 +20,7 @@ def ctx50():
 def test_stride_reduces_iterations(ctx50, tmp_path, monkeypatch):
     """При STRIDE=10 в файле ~10% итераций."""
     import arbacc.settings as settings
+
     monkeypatch.setattr(settings, "STORAGE_ITER_STRIDE", 10)
 
     ZetaCls = get("series", "zeta")
@@ -61,6 +62,7 @@ def test_stride_reduces_iterations(ctx50, tmp_path, monkeypatch):
 def test_stride_1_keeps_all(ctx50, tmp_path, monkeypatch):
     """При STRIDE=1 сохраняются все итерации."""
     import arbacc.settings as settings
+
     monkeypatch.setattr(settings, "STORAGE_ITER_STRIDE", 1)
 
     ZetaCls = get("series", "zeta")
@@ -80,10 +82,12 @@ def test_stride_1_keeps_all(ctx50, tmp_path, monkeypatch):
 
     save_accelerated_result(
         output_root=tmp_path,
-        series_id="z", noise_id="n", accel_id="a",
-        result=result, ctx=ctx50, input_payload={"x": 1},
+        series_id="z",
+        noise_id="n",
+        accel_id="a",
+        result=result,
+        ctx=ctx50,
+        input_payload={"x": 1},
     )
-    iters = load_iterations(
-        tmp_path / "accel" / "z" / "n" / "a" / "iterations"
-    )
+    iters = load_iterations(tmp_path / "accel" / "z" / "n" / "a" / "iterations")
     assert len(iters) == 30

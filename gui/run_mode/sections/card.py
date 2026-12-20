@@ -23,8 +23,16 @@ import json
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QGroupBox, QVBoxLayout, QHBoxLayout, QLineEdit, QComboBox,
-    QPushButton, QLabel, QFormLayout, QWidget, QToolButton,
+    QGroupBox,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QComboBox,
+    QPushButton,
+    QLabel,
+    QFormLayout,
+    QWidget,
+    QToolButton,
 )
 
 from arbacc.core.registry import list_registered
@@ -214,9 +222,7 @@ class NodeCard(QGroupBox):
     def set_error(self, has_error: bool) -> None:
         """Подсвечивает карточку при ошибке валидации."""
         if has_error:
-            self.setStyleSheet(
-                "QGroupBox { border: 1px solid #c44; border-radius: 4px; }"
-            )
+            self.setStyleSheet("QGroupBox { border: 1px solid #c44; border-radius: 4px; }")
         else:
             self.setStyleSheet("")
 
@@ -243,9 +249,7 @@ class NodeCard(QGroupBox):
                         self._type_combo.setCurrentIndex(idx)
                     else:
                         self._type_combo.addItem(t)
-                        self._type_combo.setCurrentIndex(
-                            self._type_combo.count() - 1
-                        )
+                        self._type_combo.setCurrentIndex(self._type_combo.count() - 1)
                 finally:
                     self._type_combo.blockSignals(False)
 
@@ -277,9 +281,7 @@ class NodeCard(QGroupBox):
         """Сворачивает / разворачивает тело карточки."""
         visible = self._toggle.isChecked()
         self._body.setVisible(visible)
-        self._toggle.setArrowType(
-            Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow
-        )
+        self._toggle.setArrowType(Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow)
 
     def _on_type_changed(self, new_type: str):
         """
@@ -302,7 +304,7 @@ class NodeCard(QGroupBox):
         cached = self._params_by_type.get(new_type)
         if cached is not None:
             self._params_editor.from_dict(cached)
-        self._update_label()  # RUMP_GUI_RAW_PREVIEW_FIX_V3: keep subtitle in sync
+        self._update_label()  # keep subtitle in sync
         self.changed.emit()
 
 
@@ -324,10 +326,11 @@ def _extra_field_tooltip(name: str) -> str:
     """Возвращает подсказку для extra-поля по имени."""
     return {
         "n_max": "Максимальное число членов, до которого работает акселератор. "
-                 "Целое число. По умолчанию 100.",
+        "Целое число. По умолчанию 100.",
         "stopping_mode": "any — остановиться при первом сработавшем критерии; "
-                         "all — при всех. Впиши any или all.",
+        "all — при всех. Впиши any или all.",
     }.get(name, "")
+
 
 def _short(v) -> str:
     """Короткое представление значения для метки."""
@@ -335,4 +338,3 @@ def _short(v) -> str:
         return f"{v:g}"
     s = str(v)
     return s if len(s) <= 10 else s[:10] + "…"
-

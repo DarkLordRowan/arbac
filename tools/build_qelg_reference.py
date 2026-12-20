@@ -6,6 +6,7 @@ Wrapper matches our documented restart/refill policy; QELG itself is unmodified.
 Usage: python tools/build_qelg_reference.py --output /tmp/shanks-qelg-reference
 Then set SHANKS_QELG_REFERENCE to the printed executable path for pytest.
 """
+
 import argparse
 import hashlib
 import json
@@ -13,9 +14,9 @@ from pathlib import Path
 import subprocess
 import urllib.request
 
-URL='https://raw.githubusercontent.com/ampl/gsl/master/integration/qelg.c'
-SHA256='57c217594cdb69ec99875820299ea55477694a4fab2e0a5965b44d3bd482cf4a'
-DRIVER=r'''#include <stddef.h>
+URL = "https://raw.githubusercontent.com/ampl/gsl/master/integration/qelg.c"
+SHA256 = "57c217594cdb69ec99875820299ea55477694a4fab2e0a5965b44d3bd482cf4a"
+DRIVER = r"""#include <stddef.h>
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
@@ -36,25 +37,28 @@ int main(void){
  }
  return 0;
 }
-'''
+"""
 
 
-def build(output,compiler='cc'):
-    output=Path(output).resolve();output.parent.mkdir(parents=True,exist_ok=True)
-    source=output.with_name(output.name+'.upstream.c')
-    driver=output.with_name(output.name+'.driver.c')
-    data=urllib.request.urlopen(URL,timeout=30).read()
-    if hashlib.sha256(data).hexdigest()!=SHA256:
-        raise RuntimeError('Upstream QELG content changed; inspect it before updating the expected hash')
+def build(output, compiler="cc"):
+    output = Path(output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    source = output.with_name(output.name + ".upstream.c")
+    driver = output.with_name(output.name + ".driver.c")
+    data = urllib.request.urlopen(URL, timeout=30).read()
+    if hashlib.sha256(data).hexdigest() != SHA256:
+        raise RuntimeError(
+            "Upstream QELG content changed; inspect it before updating the expected hash"
+        )
     source.write_bytes(data)
-    driver.write_text(DRIVER.replace('SOURCE',json.dumps(source.name)),encoding='utf-8')
-    subprocess.run([compiler,'-std=c99','-O2',str(driver),'-lm','-o',str(output)],check=True)
+    driver.write_text(DRIVER.replace("SOURCE", json.dumps(source.name)), encoding="utf-8")
+    subprocess.run([compiler, "-std=c99", "-O2", str(driver), "-lm", "-o", str(output)], check=True)
     return output
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output',type=Path,default=Path('/tmp/shanks-qelg-reference'))
-    parser.add_argument('--compiler',default='cc')
-    args=parser.parse_args()
-    print(build(args.output,args.compiler))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=Path("/tmp/shanks-qelg-reference"))
+    parser.add_argument("--compiler", default="cc")
+    args = parser.parse_args()
+    print(build(args.output, args.compiler))

@@ -45,7 +45,7 @@ def main() -> int:
             return 2
         config_path = argv[idx + 1]
         # Убираем --config <path> из argv, чтобы cli_main не спотыкался.
-        rest = argv[:idx] + argv[idx + 2:]
+        rest = argv[:idx] + argv[idx + 2 :]
         # Собираем новый argv: run <config> <rest...>
         sys.argv = [sys.argv[0], "run", config_path] + rest
         return cli_main()
@@ -54,7 +54,7 @@ def main() -> int:
     for i, a in enumerate(argv):
         if a.startswith("--config="):
             config_path = a.split("=", 1)[1]
-            rest = argv[:i] + argv[i + 1:]
+            rest = argv[:i] + argv[i + 1 :]
             sys.argv = [sys.argv[0], "run", config_path] + rest
             return cli_main()
 

@@ -11,6 +11,7 @@ Two different gains are intentionally distinct:
       across their independent trajectories (C++ ranking convention).
 Do not merge these into a single column.
 """
+
 from __future__ import annotations
 from collections import Counter
 from statistics import median
@@ -110,8 +111,10 @@ def _mp_stat(xs, op="median", precision=40):
     if not vals:
         return None
     vals.sort()
-    if op == "min": return fmt(vals[0], precision)
-    if op == "max": return fmt(vals[-1], precision)
+    if op == "min":
+        return fmt(vals[0], precision)
+    if op == "max":
+        return fmt(vals[-1], precision)
     if op == "mean":
         if mp.inf in vals and -mp.inf in vals:
             return None
@@ -122,7 +125,11 @@ def _mp_stat(xs, op="median", precision=40):
     if vals[m - 1] == vals[m]:
         return fmt(vals[m], precision)
     if not mp.isfinite(vals[m - 1]) or not mp.isfinite(vals[m]):
-        return None if vals[m - 1] == -mp.inf and vals[m] == mp.inf else fmt(vals[m - 1] if mp.isinf(vals[m - 1]) else vals[m], precision)
+        return (
+            None
+            if vals[m - 1] == -mp.inf and vals[m] == mp.inf
+            else fmt(vals[m - 1] if mp.isinf(vals[m - 1]) else vals[m], precision)
+        )
     return fmt((vals[m - 1] + vals[m]) / 2, precision)
 
 
@@ -140,12 +147,18 @@ def _quantile(xs, q, precision=30):
 
 
 def _monotonicity(inc: int, dec: int, eq: int) -> str:
-    if inc + dec + eq == 0: return "unknown"
-    if inc and dec: return "nonmonotonic"
-    if inc and eq: return "nondecreasing_error"
-    if inc: return "strictly_increasing_error"
-    if dec and eq: return "nonincreasing_error"
-    if dec: return "strictly_decreasing_error"
+    if inc + dec + eq == 0:
+        return "unknown"
+    if inc and dec:
+        return "nonmonotonic"
+    if inc and eq:
+        return "nondecreasing_error"
+    if inc:
+        return "strictly_increasing_error"
+    if dec and eq:
+        return "nonincreasing_error"
+    if dec:
+        return "strictly_decreasing_error"
     return "constant_error"
 
 
@@ -153,13 +166,26 @@ def _failure_category(status, failure):
     if str(status) == "ok" and not failure:
         return None
     msg = str(failure or "").lower()
-    if "zerodivision" in msg or "division by zero" in msg or "divide by zero" in msg or "деление на ноль" in msg:
+    if (
+        "zerodivision" in msg
+        or "division by zero" in msg
+        or "divide by zero" in msg
+        or "деление на ноль" in msg
+    ):
         return "division_zero"
-    if "overflow" in msg: return "overflow"
-    if "timeout" in msg: return "timeout"
-    if "invalid" in msg or "valueerror" in msg: return "invalid_input"
-    if "arith" in msg: return "arithmetic"
-    return "other_failure" if str(status) in ("failed", "error", "crashed", "timeout") or failure else None
+    if "overflow" in msg:
+        return "overflow"
+    if "timeout" in msg:
+        return "timeout"
+    if "invalid" in msg or "valueerror" in msg:
+        return "invalid_input"
+    if "arith" in msg:
+        return "arithmetic"
+    return (
+        "other_failure"
+        if str(status) in ("failed", "error", "crashed", "timeout") or failure
+        else None
+    )
 
 
 def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | None = None) -> dict:
@@ -202,7 +228,8 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
                     for key in op_categories:
                         op_sums[key] += int(row.get(key) or 0)
                 continue
-            if n <= 0: continue
+            if n <= 0:
+                continue
             if typ == "accel":
                 if row.get("step_elapsed_ms") is not None:
                     valid_step_times.append(row["step_elapsed_ms"])
@@ -242,34 +269,54 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
             "noise_id": str(first.get("noise_id", "")),
             "backend": str(first.get("backend", "")),
             "dps": int(first.get("dps") or 0),
-            "status": status, "failure": failure, "failure_category": category,
+            "status": status,
+            "failure": failure,
+            "failure_category": category,
             "baseline_failure": first.get("baseline_failure"),
             "reference_failure": first.get("reference_failure"),
             "params_json": first.get("params_json"),
             "epsilon": str(epsilon),
             "reference_kind": first.get("reference_kind"),
-            "reference_is_true_limit": (None if first.get("reference_is_true_limit") is None
-                                         else int(str(first["reference_is_true_limit"]).lower() == "true")),
+            "reference_is_true_limit": (
+                None
+                if first.get("reference_is_true_limit") is None
+                else int(str(first["reference_is_true_limit"]).lower() == "true")
+            ),
             "reference_available": int(limit is not None),
-            "n_accel_valid": len(accels), "n_baseline_valid": len(baseline),
+            "n_accel_valid": len(accels),
+            "n_baseline_valid": len(baseline),
             "n_points_invalid": invalid_points,
-            "n_steps_comparable": 0, "n_steps_better": 0,
-            "n_steps_worse": 0, "n_steps_equal": 0, "step_better_share": None,
+            "n_steps_comparable": 0,
+            "n_steps_better": 0,
+            "n_steps_worse": 0,
+            "n_steps_equal": 0,
+            "step_better_share": None,
             "elapsed_ms": first.get("elapsed_ms"),
-            "best_n": None, "best_k": None,
-            "last_n": None, "last_k": None,
-            "base_first_epsilon_n": None, "accel_first_epsilon_n": None,
-            "epsilon_saved_terms": None, "base_reached_epsilon": None,
-            "accel_reached_epsilon": None, "epsilon_earlier": None,
+            "best_n": None,
+            "best_k": None,
+            "last_n": None,
+            "last_k": None,
+            "base_first_epsilon_n": None,
+            "accel_first_epsilon_n": None,
+            "epsilon_saved_terms": None,
+            "base_reached_epsilon": None,
+            "accel_reached_epsilon": None,
+            "epsilon_earlier": None,
             "successful_acceleration": None,
             "division_zero_failure": int(category == "division_zero"),
-            "best_error": None, "last_error": None,
-            "base_min_error": None, "base_last_error": None,
-            "base_error_at_best_n": None, "base_error_at_last_n": None,
-            "gain_best_orders": None, "gain_last_orders": None,
+            "best_error": None,
+            "last_error": None,
+            "base_min_error": None,
+            "base_last_error": None,
+            "base_error_at_best_n": None,
+            "base_error_at_last_n": None,
+            "gain_best_orders": None,
+            "gain_last_orders": None,
             "last_best_loss_orders": None,
-            "step_gain_mean_orders": None, "step_gain_median_orders": None,
-            "step_gain_min_orders": None, "step_gain_max_orders": None,
+            "step_gain_mean_orders": None,
+            "step_gain_median_orders": None,
+            "step_gain_min_orders": None,
+            "step_gain_max_orders": None,
             "relative_error_best": None,
             "cpp_relative_error_vs_series_min": None,
             "cpp_orders_gain_vs_series_min": None,
@@ -277,19 +324,41 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
             "cpp_step_series_amp_mean_orders": None,
             "cpp_step_series_amp_median_orders": None,
             "cpp_step_series_amp_worst_orders": None,
-            "one_sided": None, "sign_changes": None, "side_type": None,
-            "error_increases": None, "error_decreases": None, "error_equals": None,
-            "error_monotonicity": None, "error_increase_share": None,
-            "c1": None, "c5": None,
+            "one_sided": None,
+            "sign_changes": None,
+            "side_type": None,
+            "error_increases": None,
+            "error_decreases": None,
+            "error_equals": None,
+            "error_monotonicity": None,
+            "error_increase_share": None,
+            "c1": None,
+            "c5": None,
             # The v1 trace has no such observations. Never fabricate them.
-            "op_add": None, "op_mul": None, "op_div": None, "op_special": None,
-            "filter_trigger_n": None, "filter_trigger_loss_orders": None,
-            "division_zero_first_n": None, "division_zero_recovered": None,
-            "n_events": len(events), "n_step_failures": sum(e.get("event_type") == "step_failure" for e in events),
-            "stop_reason": next((e.get("event_message") for e in reversed(events) if e.get("event_type") == "runner_stop"), None),
-            "profile_mode": op_mode, "n_profiled_steps": profiled_steps,
-            "op_neg": None, "op_total": None,
-            "step_elapsed_ms_sum": None, "step_elapsed_ms_median": None,
+            "op_add": None,
+            "op_mul": None,
+            "op_div": None,
+            "op_special": None,
+            "filter_trigger_n": None,
+            "filter_trigger_loss_orders": None,
+            "division_zero_first_n": None,
+            "division_zero_recovered": None,
+            "n_events": len(events),
+            "n_step_failures": sum(e.get("event_type") == "step_failure" for e in events),
+            "stop_reason": next(
+                (
+                    e.get("event_message")
+                    for e in reversed(events)
+                    if e.get("event_type") == "runner_stop"
+                ),
+                None,
+            ),
+            "profile_mode": op_mode,
+            "n_profiled_steps": profiled_steps,
+            "op_neg": None,
+            "op_total": None,
+            "step_elapsed_ms_sum": None,
+            "step_elapsed_ms_median": None,
         }
         if op_mode is not None:
             for key in op_categories:
@@ -297,15 +366,26 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
         if valid_step_times:
             out["step_elapsed_ms_sum"] = sum(valid_step_times)
             out["step_elapsed_ms_median"] = _mp_stat(valid_step_times)
-        first_div0 = next((e for e in events if e.get("event_type") == "step_failure" and
-                           _failure_category("failed", e.get("event_message")) == "division_zero"), None)
+        first_div0 = next(
+            (
+                e
+                for e in events
+                if e.get("event_type") == "step_failure"
+                and _failure_category("failed", e.get("event_message")) == "division_zero"
+            ),
+            None,
+        )
         if first_div0:
             out["division_zero_first_n"] = int(first_div0.get("n_used") or 0)
             # The current runner stops on exception; a future recoverable
             # runner can update this from subsequent valid step events.
-            out["division_zero_recovered"] = int(any(
-                int(r.get("n_used") or 0) > out["division_zero_first_n"]
-                for r in rows if r.get("row_type") == "accel" and number(r.get("value")) is not None))
+            out["division_zero_recovered"] = int(
+                any(
+                    int(r.get("n_used") or 0) > out["division_zero_first_n"]
+                    for r in rows
+                    if r.get("row_type") == "accel" and number(r.get("value")) is not None
+                )
+            )
             out["division_zero_failure"] = 1
         if limit is None or not accels:
             return out
@@ -384,8 +464,9 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
             out["epsilon_earlier"] = 1  # baseline censored within the saved budget
         if baseline_errors:
             if base_eps is None:
-                out["successful_acceleration"] = (int(best[2] < original_at_best)
-                                                  if original_at_best is not None else None)
+                out["successful_acceleration"] = (
+                    int(best[2] < original_at_best) if original_at_best is not None else None
+                )
             else:
                 out["successful_acceleration"] = int(accel_eps is not None and accel_eps < base_eps)
 
@@ -406,8 +487,9 @@ def summarize_task(rows: list[dict], epsilon: str = "1e-8", precision: int | Non
         return out
 
 
-def aggregate_summaries(summaries: list[dict], group_by: list[str] | None = None,
-                        *, per_task: bool = False) -> list[dict]:
+def aggregate_summaries(
+    summaries: list[dict], group_by: list[str] | None = None, *, per_task: bool = False
+) -> list[dict]:
     """Aggregate over unique cases, with an explicitly labelled oracle policy.
 
     When several parameter configs are present, choose max matched-budget G
@@ -423,7 +505,11 @@ def aggregate_summaries(summaries: list[dict], group_by: list[str] | None = None
     for key, items in sorted(groups.items(), key=lambda kv: repr(kv[0])):
         cases: dict[tuple, list[dict]] = {}
         for idx, item in enumerate(items):
-            case_key = (idx,) if per_task else (item.get("series_id"), item.get("class_id"), item.get("noise_id"))
+            case_key = (
+                (idx,)
+                if per_task
+                else (item.get("series_id"), item.get("class_id"), item.get("noise_id"))
+            )
             cases.setdefault(case_key, []).append(item)
         selected = []
         for case_items in cases.values():
@@ -438,70 +524,127 @@ def aggregate_summaries(summaries: list[dict], group_by: list[str] | None = None
         c5 = sum(g >= 5 for g in gain_vals)
         eligible = len(selected)
         data = dict(zip(group_by, key))
-        data.update({
-            "tasks": len(items), "cases": len(cases), "comparable": eligible,
-            "reference_kinds": ", ".join(sorted({str(x["reference_kind"]) for x in items
-                                                  if x.get("reference_kind")})) or None,
-            "cases_true_limit_reference": sum(any(x.get("reference_is_true_limit") == 1
-                                                    for x in case_items) for case_items in cases.values()),
-            "cases_surrogate_reference": sum(any(str(x.get("reference_kind") or "").startswith(
-                                                 "theoretical_repeller_surrogate")
-                                                 for x in case_items) for case_items in cases.values()),
-            "cases_unknown_reference_provenance": sum(all(x.get("reference_kind") is None
-                                                        for x in case_items) for case_items in cases.values()),
-
-            "uncomparable_cases": len(cases) - eligible,
-            "c1": c1, "c5": c5,
-            "c1_share": c1 / eligible if eligible else None,
-            "c5_share": c5 / eligible if eligible else None,
-            "successful_acceleration_cases": sum(x.get("successful_acceleration") == 1 for x in selected),
-            "epsilon_reached_cases": sum(x.get("accel_reached_epsilon") == 1 for x in selected),
-            "epsilon_earlier_cases": sum(x.get("epsilon_earlier") == 1 for x in selected),
-            "cases_with_failure": sum(any(x.get("failure_category") for x in xs) for xs in cases.values()),
-            "failed": sum(bool(x.get("failure_category")) for x in items),
-            "unknown_status": sum(str(x.get("status")) == "unknown" for x in items),
-            "failure_share": sum(bool(x.get("failure_category")) for x in items) / len(items),
-            "division_zero_failures": sum(x.get("division_zero_failure") or 0 for x in items),
-            "aggregation_policy": "per_configuration" if per_task else "best_configuration_per_case_ORACLE",
-            "median_gain_orders": _mp_stat(gains, "median", 25),
-            "mean_gain_orders": _mp_stat(gains, "mean", 25),
-            "min_gain_orders": _mp_stat(gains, "min", 25),
-            "max_gain_orders": _mp_stat(gains, "max", 25),
-            "p05_gain_orders": _quantile(gains, 0.05),
-            "p95_gain_orders": _quantile(gains, 0.95),
-            "median_last_gain_orders": _mp_stat([x.get("gain_last_orders") for x in selected]),
-            "median_cpp_orders_gain": _mp_stat([x.get("cpp_orders_gain_vs_series_min") for x in selected]),
-            "median_best_error": _mp_stat([x.get("best_error") for x in selected]),
-            "median_last_error": _mp_stat([x.get("last_error") for x in selected]),
-            "median_last_best_loss_orders": _mp_stat([x.get("last_best_loss_orders") for x in selected]),
-            "median_step_better_share": _mp_stat([x.get("step_better_share") for x in selected]),
-            "median_epsilon_saved_terms": _mp_stat([x.get("epsilon_saved_terms") for x in selected]),
-            "median_best_n": _mp_stat([x.get("best_n") for x in selected]),
-            "median_last_n": _mp_stat([x.get("last_n") for x in selected]),
-            "one_sided_cases": sum(x.get("one_sided") == 1 for x in selected),
-            "nonincreasing_error_cases": sum(x.get("error_monotonicity") in ("nonincreasing_error", "strictly_decreasing_error", "constant_error") for x in selected),
-            "median_sign_changes": _mp_stat([x.get("sign_changes") for x in selected]),
-            "median_error_increases": _mp_stat([x.get("error_increases") for x in selected]),
-            "median_error_increase_share": _mp_stat([x.get("error_increase_share") for x in selected]),
-            "median_elapsed_ms": _mp_stat(elapsed, "median", 20),
-            "mean_elapsed_ms": _mp_stat(elapsed, "mean", 20),
-            "min_elapsed_ms": _mp_stat(elapsed, "min", 20),
-            "max_elapsed_ms": _mp_stat(elapsed, "max", 20),
-            "median_n_accel_valid": _mp_stat([x.get("n_accel_valid") for x in selected]),
-            "tasks_with_profile": sum(bool(x.get("profile_mode")) for x in items),
-            "profiled_steps": sum(int(x.get("n_profiled_steps") or 0) for x in items),
-            "profile_modes": ", ".join(sorted({str(x["profile_mode"]) for x in items if x.get("profile_mode")})) or None,
-            "op_add": sum(int(x["op_add"]) for x in items if x.get("op_add") is not None) if any(x.get("op_add") is not None for x in items) else None,
-            "op_mul": sum(int(x["op_mul"]) for x in items if x.get("op_mul") is not None) if any(x.get("op_mul") is not None for x in items) else None,
-            "op_div": sum(int(x["op_div"]) for x in items if x.get("op_div") is not None) if any(x.get("op_div") is not None for x in items) else None,
-            "op_neg": sum(int(x["op_neg"]) for x in items if x.get("op_neg") is not None) if any(x.get("op_neg") is not None for x in items) else None,
-            "op_special": sum(int(x["op_special"]) for x in items if x.get("op_special") is not None) if any(x.get("op_special") is not None for x in items) else None,
-            "op_total": sum(int(x["op_total"]) for x in items if x.get("op_total") is not None) if any(x.get("op_total") is not None for x in items) else None,
-            "median_op_total_per_profiled_task": _mp_stat([x.get("op_total") for x in items]),
-            "median_step_elapsed_ms_sum": _mp_stat([x.get("step_elapsed_ms_sum") for x in items]),
-            "step_failures": sum(int(x.get("n_step_failures") or 0) for x in items),
-            "events_recorded": sum(int(x.get("n_events") or 0) for x in items),
-            "median_division_zero_first_n": _mp_stat([x.get("division_zero_first_n") for x in items]),
-        })
+        data.update(
+            {
+                "tasks": len(items),
+                "cases": len(cases),
+                "comparable": eligible,
+                "reference_kinds": ", ".join(
+                    sorted({str(x["reference_kind"]) for x in items if x.get("reference_kind")})
+                )
+                or None,
+                "cases_true_limit_reference": sum(
+                    any(x.get("reference_is_true_limit") == 1 for x in case_items)
+                    for case_items in cases.values()
+                ),
+                "cases_surrogate_reference": sum(
+                    any(
+                        str(x.get("reference_kind") or "").startswith(
+                            "theoretical_repeller_surrogate"
+                        )
+                        for x in case_items
+                    )
+                    for case_items in cases.values()
+                ),
+                "cases_unknown_reference_provenance": sum(
+                    all(x.get("reference_kind") is None for x in case_items)
+                    for case_items in cases.values()
+                ),
+                "uncomparable_cases": len(cases) - eligible,
+                "c1": c1,
+                "c5": c5,
+                "c1_share": c1 / eligible if eligible else None,
+                "c5_share": c5 / eligible if eligible else None,
+                "successful_acceleration_cases": sum(
+                    x.get("successful_acceleration") == 1 for x in selected
+                ),
+                "epsilon_reached_cases": sum(x.get("accel_reached_epsilon") == 1 for x in selected),
+                "epsilon_earlier_cases": sum(x.get("epsilon_earlier") == 1 for x in selected),
+                "cases_with_failure": sum(
+                    any(x.get("failure_category") for x in xs) for xs in cases.values()
+                ),
+                "failed": sum(bool(x.get("failure_category")) for x in items),
+                "unknown_status": sum(str(x.get("status")) == "unknown" for x in items),
+                "failure_share": sum(bool(x.get("failure_category")) for x in items) / len(items),
+                "division_zero_failures": sum(x.get("division_zero_failure") or 0 for x in items),
+                "aggregation_policy": "per_configuration"
+                if per_task
+                else "best_configuration_per_case_ORACLE",
+                "median_gain_orders": _mp_stat(gains, "median", 25),
+                "mean_gain_orders": _mp_stat(gains, "mean", 25),
+                "min_gain_orders": _mp_stat(gains, "min", 25),
+                "max_gain_orders": _mp_stat(gains, "max", 25),
+                "p05_gain_orders": _quantile(gains, 0.05),
+                "p95_gain_orders": _quantile(gains, 0.95),
+                "median_last_gain_orders": _mp_stat([x.get("gain_last_orders") for x in selected]),
+                "median_cpp_orders_gain": _mp_stat(
+                    [x.get("cpp_orders_gain_vs_series_min") for x in selected]
+                ),
+                "median_best_error": _mp_stat([x.get("best_error") for x in selected]),
+                "median_last_error": _mp_stat([x.get("last_error") for x in selected]),
+                "median_last_best_loss_orders": _mp_stat(
+                    [x.get("last_best_loss_orders") for x in selected]
+                ),
+                "median_step_better_share": _mp_stat(
+                    [x.get("step_better_share") for x in selected]
+                ),
+                "median_epsilon_saved_terms": _mp_stat(
+                    [x.get("epsilon_saved_terms") for x in selected]
+                ),
+                "median_best_n": _mp_stat([x.get("best_n") for x in selected]),
+                "median_last_n": _mp_stat([x.get("last_n") for x in selected]),
+                "one_sided_cases": sum(x.get("one_sided") == 1 for x in selected),
+                "nonincreasing_error_cases": sum(
+                    x.get("error_monotonicity")
+                    in ("nonincreasing_error", "strictly_decreasing_error", "constant_error")
+                    for x in selected
+                ),
+                "median_sign_changes": _mp_stat([x.get("sign_changes") for x in selected]),
+                "median_error_increases": _mp_stat([x.get("error_increases") for x in selected]),
+                "median_error_increase_share": _mp_stat(
+                    [x.get("error_increase_share") for x in selected]
+                ),
+                "median_elapsed_ms": _mp_stat(elapsed, "median", 20),
+                "mean_elapsed_ms": _mp_stat(elapsed, "mean", 20),
+                "min_elapsed_ms": _mp_stat(elapsed, "min", 20),
+                "max_elapsed_ms": _mp_stat(elapsed, "max", 20),
+                "median_n_accel_valid": _mp_stat([x.get("n_accel_valid") for x in selected]),
+                "tasks_with_profile": sum(bool(x.get("profile_mode")) for x in items),
+                "profiled_steps": sum(int(x.get("n_profiled_steps") or 0) for x in items),
+                "profile_modes": ", ".join(
+                    sorted({str(x["profile_mode"]) for x in items if x.get("profile_mode")})
+                )
+                or None,
+                "op_add": sum(int(x["op_add"]) for x in items if x.get("op_add") is not None)
+                if any(x.get("op_add") is not None for x in items)
+                else None,
+                "op_mul": sum(int(x["op_mul"]) for x in items if x.get("op_mul") is not None)
+                if any(x.get("op_mul") is not None for x in items)
+                else None,
+                "op_div": sum(int(x["op_div"]) for x in items if x.get("op_div") is not None)
+                if any(x.get("op_div") is not None for x in items)
+                else None,
+                "op_neg": sum(int(x["op_neg"]) for x in items if x.get("op_neg") is not None)
+                if any(x.get("op_neg") is not None for x in items)
+                else None,
+                "op_special": sum(
+                    int(x["op_special"]) for x in items if x.get("op_special") is not None
+                )
+                if any(x.get("op_special") is not None for x in items)
+                else None,
+                "op_total": sum(int(x["op_total"]) for x in items if x.get("op_total") is not None)
+                if any(x.get("op_total") is not None for x in items)
+                else None,
+                "median_op_total_per_profiled_task": _mp_stat([x.get("op_total") for x in items]),
+                "median_step_elapsed_ms_sum": _mp_stat(
+                    [x.get("step_elapsed_ms_sum") for x in items]
+                ),
+                "step_failures": sum(int(x.get("n_step_failures") or 0) for x in items),
+                "events_recorded": sum(int(x.get("n_events") or 0) for x in items),
+                "median_division_zero_first_n": _mp_stat(
+                    [x.get("division_zero_first_n") for x in items]
+                ),
+            }
+        )
         out.append(data)
     return out

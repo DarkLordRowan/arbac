@@ -6,8 +6,10 @@ import pytest
 from arbacc.core import Context
 from arbacc.precision import get_backend
 from arbacc.storage import (
-    save_iterations, load_iterations,
-    save_values, load_values,
+    save_iterations,
+    load_iterations,
+    save_values,
+    load_values,
 )
 
 
@@ -58,7 +60,8 @@ def test_values_roundtrip(fmt, tmp_path, ctx50):
         {
             "k": i,
             "value": ctx50.backend.to_str(
-                ctx50.number(f"0.{i:04d}"), ctx50.dps,
+                ctx50.number(f"0.{i:04d}"),
+                ctx50.dps,
             ),
             "_task_meta": {"task_id": "t1"},
         }

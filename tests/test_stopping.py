@@ -12,8 +12,7 @@ def test_max_iter(ctx):
     """max_iter останавливает после N итераций."""
     Cls = get("stopping", "max_iter")
     s = Cls(params={"n": 10})
-    state = AlgoState(iteration=10, estimate=ctx.number(0),
-                      history=[ctx.number(0)] * 10)
+    state = AlgoState(iteration=10, estimate=ctx.number(0), history=[ctx.number(0)] * 10)
     assert s.should_stop(state, ctx)
     assert "max_iter" in s.reason
 
@@ -22,8 +21,7 @@ def test_max_iter_not_yet(ctx):
     """max_iter не срабатывает до лимита."""
     Cls = get("stopping", "max_iter")
     s = Cls(params={"n": 10})
-    state = AlgoState(iteration=5, estimate=ctx.number(0),
-                      history=[ctx.number(0)] * 5)
+    state = AlgoState(iteration=5, estimate=ctx.number(0), history=[ctx.number(0)] * 5)
     assert not s.should_stop(state, ctx)
 
 

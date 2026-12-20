@@ -27,6 +27,4 @@ def test_arb_digits_of_high_dps(dps):
     y = ctx.number(b_str)
     d = b.digits_of(x, y, dps)
     # Ожидаем dps-1 ± 2.
-    assert abs(d - (dps - 1)) <= 2, (
-        f"arb dps={dps}: digits_of вернул {d}, ожидалось ~{dps - 1}"
-    )
+    assert abs(d - (dps - 1)) <= 2, f"arb dps={dps}: digits_of вернул {d}, ожидалось ~{dps - 1}"

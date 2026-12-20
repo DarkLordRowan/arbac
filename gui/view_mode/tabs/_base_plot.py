@@ -20,15 +20,26 @@ from pathlib import Path
 
 import pyqtgraph as pg
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox,
-    QComboBox, QFileDialog, QMessageBox, QDoubleSpinBox, QToolButton,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QMessageBox,
+    QDoubleSpinBox,
+    QToolButton,
 )
 from PyQt6.QtCore import Qt, QObject, QEvent
 
 from gui.common.log import get_logger
 from gui.view_mode.tabs._crosshair import Crosshair
 from gui.view_mode.plot_viewer_export import (
-    build_plot_viewer_data, save_to_json, launch_plot_viewer,
+    build_plot_viewer_data,
+    save_to_json,
+    launch_plot_viewer,
     find_plot_viewer,
 )
 
@@ -142,9 +153,7 @@ class BasePlotTab(QWidget):
         self._btn_toggle.setCheckable(True)
         self._btn_toggle.setChecked(True)
         self._btn_toggle.setArrowType(Qt.ArrowType.DownArrow)
-        self._btn_toggle.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-        )
+        self._btn_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._btn_toggle.clicked.connect(self._on_toggle_controls)
         head.addWidget(self._btn_toggle)
         root.addLayout(head)
@@ -166,10 +175,8 @@ class BasePlotTab(QWidget):
         top.addStretch()
 
         self._cb: dict[str, QCheckBox] = {}
-        self._add_checkbox(top, "cross", "Crosshair", default=True,
-                           tooltip="Перекрестие под мышью")
-        self._add_checkbox(top, "snap", "Snap", default=True,
-                           tooltip="Магнитить crosshair к точке")
+        self._add_checkbox(top, "cross", "Crosshair", default=True, tooltip="Перекрестие под мышью")
+        self._add_checkbox(top, "snap", "Snap", default=True, tooltip="Магнитить crosshair к точке")
         self._build_layer_checkboxes(top)
 
         controls_layout.addLayout(top)
@@ -179,8 +186,10 @@ class BasePlotTab(QWidget):
         roi.setContentsMargins(0, 0, 0, 0)
         roi.setSpacing(4)
         roi.addWidget(QLabel("X:"))
-        self._roi_x_min = _make_roi_spin(); self._roi_x_min.setValue(0.0)
-        self._roi_x_max = _make_roi_spin(); self._roi_x_max.setValue(100.0)
+        self._roi_x_min = _make_roi_spin()
+        self._roi_x_min.setValue(0.0)
+        self._roi_x_max = _make_roi_spin()
+        self._roi_x_max.setValue(100.0)
         self._roi_x_min.valueChanged.connect(self._on_roi_changed)
         self._roi_x_max.valueChanged.connect(self._on_roi_changed)
         roi.addWidget(self._roi_x_min)
@@ -188,8 +197,10 @@ class BasePlotTab(QWidget):
         roi.addWidget(self._roi_x_max)
         roi.addSpacing(12)
         roi.addWidget(QLabel("Y:"))
-        self._roi_y_min = _make_roi_spin(); self._roi_y_min.setValue(-1.0)
-        self._roi_y_max = _make_roi_spin(); self._roi_y_max.setValue(1.0)
+        self._roi_y_min = _make_roi_spin()
+        self._roi_y_min.setValue(-1.0)
+        self._roi_y_max = _make_roi_spin()
+        self._roi_y_max.setValue(1.0)
         self._roi_y_min.valueChanged.connect(self._on_roi_changed)
         self._roi_y_max.valueChanged.connect(self._on_roi_changed)
         roi.addWidget(self._roi_y_min)
@@ -263,9 +274,7 @@ class BasePlotTab(QWidget):
         pass
 
     def _draw_all(self) -> None:
-        raise NotImplementedError(
-            f"{type(self).__name__} должен реализовать _draw_all()"
-        )
+        raise NotImplementedError(f"{type(self).__name__} должен реализовать _draw_all()")
 
     # ------------------------------------------------------------------
 
@@ -304,7 +313,7 @@ class BasePlotTab(QWidget):
     def _apply_scale(self, scale: str) -> None:
         try:
             if scale == "log":
-                self._y_axis.set_inverse(lambda v: 10.0 ** v)
+                self._y_axis.set_inverse(lambda v: 10.0**v)
                 self._y_axis.set_custom_formatter(None)
                 self._plot.setLogMode(x=False, y=True)
             elif scale == "symlog":
@@ -345,7 +354,7 @@ class BasePlotTab(QWidget):
         scale = self._scale.currentText()
         if scale == "log":
             try:
-                return 10.0 ** y_disp
+                return 10.0**y_disp
             except OverflowError:
                 return float("inf") if y_disp > 0 else 0.0
         if scale == "symlog":
@@ -483,16 +492,17 @@ class BasePlotTab(QWidget):
     def _on_export_png(self) -> None:
         default_name = f"{self.DEFAULT_TITLE.replace(' ', '_')}.png"
         path, _ = QFileDialog.getSaveFileName(
-            self, "Экспорт графика в PNG", default_name, "PNG (*.png)",
+            self,
+            "Экспорт графика в PNG",
+            default_name,
+            "PNG (*.png)",
         )
         if not path:
             return
         try:
             pix = self._plot.grab()
             ok = pix.save(path, "PNG")
-            self._header.setText(
-                f"Сохранено: {path}" if ok else "PNG: не удалось"
-            )
+            self._header.setText(f"Сохранено: {path}" if ok else "PNG: не удалось")
         except Exception as e:
             self._log.exception("PNG export failed")
             self._header.setText(f"PNG export failed: {e}")
@@ -501,9 +511,9 @@ class BasePlotTab(QWidget):
         scale = self._scale.currentText()
         if scale not in ("linear", "symlog"):
             QMessageBox.information(
-                self, "Plot Viewer",
-                "Plot Viewer поддерживает Linear и Symlog.\n\n"
-                "Переключи Y-scale на Symlog.",
+                self,
+                "Plot Viewer",
+                "Plot Viewer поддерживает Linear и Symlog.\n\nПереключи Y-scale на Symlog.",
             )
             return
         data = build_plot_viewer_data(
@@ -514,13 +524,17 @@ class BasePlotTab(QWidget):
         n_lines = len(data["lines"])
         if n_lines == 0:
             QMessageBox.information(
-                self, "Нечего экспортировать", "Нет видимых линий.",
+                self,
+                "Нечего экспортировать",
+                "Нет видимых линий.",
             )
             return
         default_name = f"{self.DEFAULT_TITLE.replace(' ', '_')}_plot.json"
         path, _ = QFileDialog.getSaveFileName(
-            self, "Сохранить для Plot Viewer",
-            default_name, "JSON (*.json)",
+            self,
+            "Сохранить для Plot Viewer",
+            default_name,
+            "JSON (*.json)",
         )
         if not path:
             return
@@ -534,9 +548,9 @@ class BasePlotTab(QWidget):
         viewer = find_plot_viewer()
         if viewer is None:
             QMessageBox.information(
-                self, "Plot Viewer",
-                f"Сохранено: {out_path}\nОткрой вручную:\n"
-                f"  python plot_viewer.py {out_path.name}",
+                self,
+                "Plot Viewer",
+                f"Сохранено: {out_path}\nОткрой вручную:\n  python plot_viewer.py {out_path.name}",
             )
             return
         if launch_plot_viewer(out_path):
@@ -562,7 +576,8 @@ class BasePlotTab(QWidget):
             return None
         ys_plot = self._transform_y_for_plot(ys)
         item = self._plot.plot(
-            xs, ys_plot,
+            xs,
+            ys_plot,
             pen=pg.mkPen(color, width=width, style=style),
             name=label,
         )
@@ -575,26 +590,37 @@ class BasePlotTab(QWidget):
                         self._crosshair.add_point(x, y_raw, item)
                 except TypeError:
                     continue
-        self._exported_lines.append({
-            "xs": list(xs),
-            "ys_real": list(ys),
-            "ys_plot": list(ys_plot),
-            "label": label,
-            "color": color,
-            "width": int(width),
-            "style": style,
-            "line_item": item,
-        })
+        self._exported_lines.append(
+            {
+                "xs": list(xs),
+                "ys_real": list(ys),
+                "ys_plot": list(ys_plot),
+                "label": label,
+                "color": color,
+                "width": int(width),
+                "style": style,
+                "line_item": item,
+            }
+        )
         return item
 
     def _add_marker(
-        self, x: float, y: float, color: str,
-        symbol: str = "o", size: int = 12, tooltip: str | None = None,
+        self,
+        x: float,
+        y: float,
+        color: str,
+        symbol: str = "o",
+        size: int = 12,
+        tooltip: str | None = None,
     ):
         y_plot = self._transform_y_for_plot([y])[0]
         item = pg.ScatterPlotItem(
-            [x], [y_plot], symbol=symbol, size=size,
-            brush=pg.mkBrush(color), pen=pg.mkPen(color, width=1),
+            [x],
+            [y_plot],
+            symbol=symbol,
+            size=size,
+            brush=pg.mkBrush(color),
+            pen=pg.mkPen(color, width=1),
         )
         if tooltip:
             item.setToolTip(tooltip)
@@ -604,30 +630,42 @@ class BasePlotTab(QWidget):
         return item
 
     def _add_hline(
-        self, label: str, y: float, x_min: float, x_max: float,
+        self,
+        label: str,
+        y: float,
+        x_min: float,
+        x_max: float,
         color: str = "#6fbf73",
-        style: Qt.PenStyle = Qt.PenStyle.DashLine, width: int = 1,
+        style: Qt.PenStyle = Qt.PenStyle.DashLine,
+        width: int = 1,
     ) -> None:
         y_plot = self._transform_y_for_plot([y])[0]
         item = self._plot.plot(
-            [x_min, x_max], [y_plot, y_plot],
+            [x_min, x_max],
+            [y_plot, y_plot],
             pen=pg.mkPen(color, width=width, style=style),
             name=label,
         )
-        self._exported_lines.append({
-            "xs": [float(x_min), float(x_max)],
-            "ys_real": [float(y), float(y)],
-            "ys_plot": [float(y_plot), float(y_plot)],
-            "label": label,
-            "color": color,
-            "width": int(width),
-            "style": style,
-            "line_item": item,
-        })
+        self._exported_lines.append(
+            {
+                "xs": [float(x_min), float(x_max)],
+                "ys_real": [float(y), float(y)],
+                "ys_plot": [float(y_plot), float(y_plot)],
+                "label": label,
+                "color": color,
+                "width": int(width),
+                "style": style,
+                "line_item": item,
+            }
+        )
 
     def _add_checkbox(
-        self, layout: QHBoxLayout, key: str, label: str,
-        default: bool = True, tooltip: str = "",
+        self,
+        layout: QHBoxLayout,
+        key: str,
+        label: str,
+        default: bool = True,
+        tooltip: str = "",
     ) -> QCheckBox:
         cb = QCheckBox(label)
         cb.setChecked(default)
@@ -675,7 +713,9 @@ class _LegendSnapFilter(QObject):
                 return
             if (inter.width() * inter.height()) / total < 0.01:
                 self._legend.anchor(
-                    itemPos=(0, 0), parentPos=(0, 0), offset=(-10, 10),
+                    itemPos=(0, 0),
+                    parentPos=(0, 0),
+                    offset=(-10, 10),
                 )
         except Exception:
             pass

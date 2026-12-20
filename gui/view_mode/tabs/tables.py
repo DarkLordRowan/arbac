@@ -11,8 +11,13 @@ iterations.parquet) — полная точность backend'а.
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QTabWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QLabel,
+    QWidget,
+    QVBoxLayout,
+    QTabWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QLabel,
 )
 from PyQt6.QtCore import Qt
 
@@ -30,8 +35,7 @@ class TablesTab(QWidget):
 
         self._summary_label = QLabel("Summary:")
         self._summary = _make_table(
-            ["series", "noise", "accel", "dps", "estimate",
-             "digits", "stopped_by", "n_used"]
+            ["series", "noise", "accel", "dps", "estimate", "digits", "stopped_by", "n_used"]
         )
         self._summary.setMaximumHeight(150)
         layout.addWidget(self._summary_label)
@@ -42,9 +46,7 @@ class TablesTab(QWidget):
 
         self._sub = QTabWidget()
         self._values = _make_table(["k", "n_used", "estimate (full)"])
-        self._errors = _make_table(
-            ["k", "|diff|", "log10 |diff|", "digits_gained"]
-        )
+        self._errors = _make_table(["k", "|diff|", "log10 |diff|", "digits_gained"])
         self._events = _make_table(["when", "event", "details"])
         self._sub.addTab(self._values, "Значения (values)")
         self._sub.addTab(self._errors, "Ошибки (errors)")
@@ -52,10 +54,12 @@ class TablesTab(QWidget):
 
         self._sub.setTabToolTip(0, "k, n_used, estimate — полная строка")
         self._sub.setTabToolTip(
-            1, "k, |diff|, log10|diff|, digits — точная арифметика backend",
+            1,
+            "k, |diff|, log10|diff|, digits — точная арифметика backend",
         )
         self._sub.setTabToolTip(
-            2, "stopped_by, envelope suggestions, filters",
+            2,
+            "stopped_by, envelope suggestions, filters",
         )
 
         layout.addWidget(self._sub, stretch=1)
@@ -85,7 +89,7 @@ class TablesTab(QWidget):
             self._set_summary_visible(False)
 
         first = tasks[0]
-        # RUMP_GUI_REFERENCE_FIX_V2: describe the mathematical target of |diff|.
+        # describe the mathematical target of |diff|.
         kind = str(first.reference_kind or "")
         if kind.startswith("theoretical_repeller_surrogate"):
             ref_note = " [beta reference; NO true limit]"
@@ -97,10 +101,14 @@ class TablesTab(QWidget):
             ref_note = " [saved reference: provenance unknown]"
         else:
             ref_note = ""
-        self._detail_label.setText((
-            f"Detail: {first.short_label} (первая из {len(tasks)})"
-            if len(tasks) > 1 else f"Detail: {first.short_label}"
-        ) + ref_note)
+        self._detail_label.setText(
+            (
+                f"Detail: {first.short_label} (первая из {len(tasks)})"
+                if len(tasks) > 1
+                else f"Detail: {first.short_label}"
+            )
+            + ref_note
+        )
         self._fill_values(first)
         self._fill_errors(first)
         self._fill_events(first)
@@ -124,7 +132,9 @@ class TablesTab(QWidget):
                 self._summary.setItem(i, 3, QTableWidgetItem(str(dps)))
                 self._summary.setItem(i, 4, QTableWidgetItem(str(t.estimate)))
                 self._summary.setItem(
-                    i, 5, QTableWidgetItem(str(t.digits_gained)),
+                    i,
+                    5,
+                    QTableWidgetItem(str(t.digits_gained)),
                 )
                 self._summary.setItem(i, 6, QTableWidgetItem(t.stopped_by))
                 self._summary.setItem(i, 7, QTableWidgetItem(str(t.n_used)))
@@ -139,13 +149,18 @@ class TablesTab(QWidget):
             self._values.setRowCount(len(rows))
             for i, rec in enumerate(rows):
                 self._values.setItem(
-                    i, 0, QTableWidgetItem(str(rec.get("k", ""))),
+                    i,
+                    0,
+                    QTableWidgetItem(str(rec.get("k", ""))),
                 )
                 self._values.setItem(
-                    i, 1, QTableWidgetItem(str(rec.get("n_used", ""))),
+                    i,
+                    1,
+                    QTableWidgetItem(str(rec.get("n_used", ""))),
                 )
                 self._values.setItem(
-                    i, 2,
+                    i,
+                    2,
                     QTableWidgetItem(str(rec.get("estimate", ""))),
                 )
         finally:
@@ -171,6 +186,7 @@ class TablesTab(QWidget):
         try:
             from arbacc.precision import get_backend
             from arbacc.core.context import Context
+
             rounding = "nearest"
             if isinstance(prec, dict):
                 rounding = prec.get("rounding", "nearest")
@@ -195,14 +211,17 @@ class TablesTab(QWidget):
 
             for i, rec in enumerate(rows):
                 self._errors.setItem(
-                    i, 0, QTableWidgetItem(str(rec.get("k", ""))),
+                    i,
+                    0,
+                    QTableWidgetItem(str(rec.get("k", ""))),
                 )
 
-                if (exact_num is None or ctx is None
-                        or rec.get("estimate") is None):
+                if exact_num is None or ctx is None or rec.get("estimate") is None:
                     for col in (1, 2, 3):
                         self._errors.setItem(
-                            i, col, QTableWidgetItem("—"),
+                            i,
+                            col,
+                            QTableWidgetItem("—"),
                         )
                     continue
 
@@ -213,7 +232,9 @@ class TablesTab(QWidget):
                 except Exception:
                     for col in (1, 2, 3):
                         self._errors.setItem(
-                            i, col, QTableWidgetItem("—"),
+                            i,
+                            col,
+                            QTableWidgetItem("—"),
                         )
                     continue
 
@@ -290,6 +311,7 @@ def _short_num(ctx, value, dps: int) -> str:
     if f == 0:
         return "0"
     import math
+
     e = int(math.floor(math.log10(abs(f))))
-    m = f / (10 ** e)
+    m = f / (10**e)
     return f"{m:.3g}e{e}"

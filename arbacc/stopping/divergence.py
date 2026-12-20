@@ -5,8 +5,6 @@
     Если оценки начали расти (|estimate| резко увеличивается),
     алгоритм разошёлся — считать дальше опасно.
 
-Как расширять:
-    Для другого определения расхождения — новый класс.
 """
 
 from __future__ import annotations
@@ -19,9 +17,10 @@ from arbacc.core.stopping import StoppingBase
 
 @register("stopping", "divergence")
 class Divergence(StoppingBase):
-    """
-    Останавливается, если |last| > factor * mean(|recent|) за
-    последние `window` итераций.
+    """Проверка роста |x_last|>factor·mean(|xᵢ|) на недавней истории. Срабатывание служит сигналом
+    для остановки.
+
+    Определение ARBAC.
     """
 
     name = "divergence"
@@ -65,7 +64,7 @@ class Divergence(StoppingBase):
         if len(history) < window + 1:
             return False
 
-        recent = history[-window - 1:-1]
+        recent = history[-window - 1 : -1]
         last = history[-1]
 
         # Среднее |recent|.
@@ -82,8 +81,6 @@ class Divergence(StoppingBase):
         diff = b.sub(last_abs, threshold, ctx.dps)
 
         if b.sign(diff, ctx.dps) > 0:
-            self._reason = (
-                f"divergence(window={window}, factor={self.params['factor']})"
-            )
+            self._reason = f"divergence(window={window}, factor={self.params['factor']})"
             return True
         return False

@@ -6,8 +6,6 @@
 
     sin(x) = Σ_{n=0}^∞ (-1)^n * x^(2n+1) / (2n+1)!
 
-Как расширять:
-    Аналогично cos, см. cos_series.py.
 """
 
 from __future__ import annotations
@@ -20,7 +18,11 @@ from arbacc.core.series import SeriesBase
 
 @register("series", "sin")
 class SinSeries(SeriesBase):
-    """sin(x) = Σ (-1)^n * x^(2n+1) / (2n+1)!"""
+    """aₙ=(−1)ⁿx^(2n+1)/(2n+1)!, S=sin x.
+
+    NIST DLMF, формула 4.19.1.
+    https://dlmf.nist.gov/4.19.E1
+    """
 
     name = "sin"
     display_name = "sin"

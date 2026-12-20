@@ -20,9 +20,7 @@ from typing import Any
 try:
     import polars as pl
 except ImportError as e:
-    raise ImportError(
-        "polars не установлен. Установи: pip install polars"
-    ) from e
+    raise ImportError("polars не установлен. Установи: pip install polars") from e
 
 
 #: Агрегации по умолчанию для колонки digits_gained.
@@ -118,8 +116,6 @@ def format_table(df: pl.DataFrame) -> str:
 
     lines = [header, sep]
     for r in rows:
-        line = "  ".join(
-            str(r.get(c, "")).ljust(widths[c]) for c in cols
-        )
+        line = "  ".join(str(r.get(c, "")).ljust(widths[c]) for c in cols)
         lines.append(line)
     return "\n".join(lines)

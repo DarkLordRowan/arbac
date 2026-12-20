@@ -16,8 +16,14 @@ from pathlib import Path
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QPushButton, QHBoxLayout,
+    QWidget,
+    QVBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QHBoxLayout,
 )
 
 from gui.view_mode.data_loader import list_accel_tasks, AccelData

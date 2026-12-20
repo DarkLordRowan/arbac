@@ -88,7 +88,7 @@ class PrecisionBackend(ABC):
         Возвращает:
             -1 | 0 | +1.
         """
-        ...        
+        ...
 
     @abstractmethod
     def factorial(self, n: int, dps: int) -> Any:
@@ -158,7 +158,7 @@ class PrecisionBackend(ABC):
     def legendre(self, n, x, dps):
         raise NotImplementedError("legendre is unavailable for this backend")
 
-    def with_error(self,value,error,dps):
+    def with_error(self, value, error, dps):
         """Attach an absolute error bound when supported by the backend."""
         return value
 
@@ -176,8 +176,11 @@ class PrecisionBackend(ABC):
 
     # Supported semantic rounding modes; backends may override.
     SUPPORTED_ROUNDING: tuple[str, ...] = (
-        "nearest", "floor", "ceiling",
-        "toward_zero", "away_from_zero",
+        "nearest",
+        "floor",
+        "ceiling",
+        "toward_zero",
+        "away_from_zero",
     )
 
     def set_rounding(self, mode: str) -> None:
@@ -201,7 +204,6 @@ class PrecisionBackend(ABC):
         return None
 
 
-
 # --- Реестр backend'ов -------------------------------------------------------
 
 #: Реестр: имя → класс. Заполняется через @register_backend.
@@ -223,24 +225,23 @@ def register_backend(name: str):
         class MpmathBackend(PrecisionBackend):
             ...
     """
+
     def decorator(cls):
         if not issubclass(cls, PrecisionBackend):
             raise TypeError(f"{cls} must subclass PrecisionBackend")
         _BACKENDS[name] = cls
         return cls
+
     return decorator
 
 
 def get_backend(name: str) -> "PrecisionBackend":
     """Возвращает экземпляр backend'а по имени."""
     if name not in _BACKENDS:
-        raise KeyError(
-            f"Unknown precision backend: {name!r}. "
-            f"Available: {sorted(_BACKENDS)}"
-        )
+        raise KeyError(f"Unknown precision backend: {name!r}. Available: {sorted(_BACKENDS)}")
     return _BACKENDS[name]()
 
 
 def list_backends() -> list[str]:
     """Список доступных имён backend'ов."""
-    return sorted(_BACKENDS.keys())        
+    return sorted(_BACKENDS.keys())

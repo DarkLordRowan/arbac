@@ -21,9 +21,7 @@ def test_kz_reduces_variance(ctx):
 
     std_in = statistics.pstdev([float(v) for v in estimates])
     std_out = statistics.pstdev([float(v) for v in post.values])
-    assert std_out < std_in * 0.5, (
-        f"KZ не сглаживает: std_in={std_in:.4f}, std_out={std_out:.4f}"
-    )
+    assert std_out < std_in * 0.5, f"KZ не сглаживает: std_in={std_in:.4f}, std_out={std_out:.4f}"
 
 
 def test_median_removes_outlier(ctx):

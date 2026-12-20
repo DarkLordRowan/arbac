@@ -107,6 +107,7 @@ def clear_cache() -> int:
     if not CACHE_ROOT.exists():
         return 0
     import shutil
+
     count = len(list(CACHE_ROOT.iterdir()))
     shutil.rmtree(CACHE_ROOT, ignore_errors=True)
     return count

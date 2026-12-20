@@ -7,8 +7,6 @@
 
     cos(x) = Σ_{n=0}^∞ (-1)^n * x^(2n) / (2n)!
 
-Как расширять:
-    Скопируй как шаблон для другого тригонометрического ряда.
 """
 
 from __future__ import annotations
@@ -21,7 +19,11 @@ from arbacc.core.series import SeriesBase
 
 @register("series", "cos")
 class CosSeries(SeriesBase):
-    """cos(x) = Σ (-1)^n * x^(2n) / (2n)!"""
+    """aₙ=(−1)ⁿx^(2n)/(2n)!, S=cos x.
+
+    NIST DLMF, формула 4.19.2.
+    https://dlmf.nist.gov/4.19.E2
+    """
 
     name = "cos"
     display_name = "cos"

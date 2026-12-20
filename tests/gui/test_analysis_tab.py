@@ -27,25 +27,35 @@ def _make_output(tmp_path: Path) -> Path:
     for sid, dps in (("zeta_s3", 30), ("zeta_s3", 50)):
         d = out / "accel" / sid / "none" / f"aitken_delta2_dps{dps}"
         d.mkdir(parents=True, exist_ok=True)
-        (d / "result.json").write_text(json.dumps({
-            "accelerator": "aitken_delta2",
-            "params": {},
-            "estimate": "1.2020569",
-            "n_used": 100,
-            "n_max": 1000,
-            "stopped_by": "max_iter(100)",
-            "status": "ok",
-            "digits_gained": dps - 10,
-            "meta": {},
-        }), encoding="utf-8")
-        (d / "manifest.json").write_text(json.dumps({
-            "input": {
-                "precision": {"backend": "mpmath", "dps": dps},
-                "series": {"type": "zeta", "params": {"s": 3}},
-                "noise": {"type": "none", "params": {}},
-                "accelerator": {"type": "aitken_delta2", "params": {}},
-            },
-        }), encoding="utf-8")
+        (d / "result.json").write_text(
+            json.dumps(
+                {
+                    "accelerator": "aitken_delta2",
+                    "params": {},
+                    "estimate": "1.2020569",
+                    "n_used": 100,
+                    "n_max": 1000,
+                    "stopped_by": "max_iter(100)",
+                    "status": "ok",
+                    "digits_gained": dps - 10,
+                    "meta": {},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (d / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "input": {
+                        "precision": {"backend": "mpmath", "dps": dps},
+                        "series": {"type": "zeta", "params": {"s": 3}},
+                        "noise": {"type": "none", "params": {}},
+                        "accelerator": {"type": "aitken_delta2", "params": {}},
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
     return out
 
 
@@ -82,7 +92,7 @@ def test_apply_fills_table(analysis_tab, tmp_path):
     tab, state = analysis_tab
     out = _make_output(tmp_path)
     tab.set_output_root(out)
-    tab._on_export()   # нужен all_results.parquet
+    tab._on_export()  # нужен all_results.parquet
 
     tab._group_combo.setCurrentText("accel_id")
     tab._on_apply()

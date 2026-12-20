@@ -25,7 +25,7 @@ def _well_resolved_rank(matrix, ctx):
         return False
     n = len(matrix)
     zero = ctx.number(0)
-    threshold = ctx.number('1e-' + str(max(12, d // 2)))
+    threshold = ctx.number("1e-" + str(max(12, d // 2)))
     a = []
     for row in matrix:
         scale = zero
@@ -68,26 +68,23 @@ def shanks_guarded(s, n, order, ctx, determinant):
     """
     b, d = ctx.backend, ctx.dps
     if order == 0:
-        return s[n], 0, 'identity_order_zero', ''
-    failure = 'requested_order_numerically_rank_deficient'
+        return s[n], 0, "identity_order_zero", ""
+    failure = "requested_order_numerically_rank_deficient"
     for k in range(order, 0, -1):
-        common = [
-            [b.sub(s[n + j + r], s[n + j], d) for j in range(k + 1)]
-            for r in range(1, k + 1)
-        ]
+        common = [[b.sub(s[n + j + r], s[n + j], d) for j in range(k + 1)] for r in range(1, k + 1)]
         matrix = [[ctx.number(1)] * (k + 1)] + common
         if not _well_resolved_rank(matrix, ctx):
             continue
         den = determinant(matrix, ctx)
         if den is None or b.sign(den, d) == 0:
             continue
-        num = determinant([s[n:n + k + 1]] + common, ctx)
+        num = determinant([s[n : n + k + 1]] + common, ctx)
         if num is None:
             continue
         estimate = b.div(num, den, d)
         if not b.is_finite(estimate, d):
             continue
         if k == order:
-            return estimate, k, 'full_order', ''
-        return estimate, k, 'lower_order_singular', failure
-    return s[n + 2 * order], 0, 'singular_fallback_raw', failure
+            return estimate, k, "full_order", ""
+        return estimate, k, "lower_order_singular", failure
+    return s[n + 2 * order], 0, "singular_fallback_raw", failure

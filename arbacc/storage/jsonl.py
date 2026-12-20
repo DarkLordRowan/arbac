@@ -104,8 +104,10 @@ def stream_to_jsonl(
     records = []
     for n in range(n_values):
         v = stream.get(n)
-        records.append({
-            "n": n,
-            label: ctx.backend.to_str(v, ctx.dps),
-        })
+        records.append(
+            {
+                "n": n,
+                label: ctx.backend.to_str(v, ctx.dps),
+            }
+        )
     write_jsonl(path, records, compress=compress)

@@ -34,12 +34,11 @@ class PreviewWorker(QThread):
         max_dps: int = 200,
     ):
         super().__init__()
-        self._accel_tasks = [
-            copy.deepcopy(t) for t in plan.get("accel", [])[:max_tasks]
-        ]
+        self._accel_tasks = [copy.deepcopy(t) for t in plan.get("accel", [])[:max_tasks]]
         selected_ids = {t["task_id"] for t in self._accel_tasks}
         self._post_tasks = [
-            copy.deepcopy(t) for t in plan.get("post", [])
+            copy.deepcopy(t)
+            for t in plan.get("post", [])
             if t.get("parent_task_id") in selected_ids
         ]
         self._gen = generation
@@ -106,7 +105,8 @@ class PreviewWorker(QThread):
                     if r.get("status") != "ok":
                         self._log.warning(
                             "accel FAILED: %s -> %s",
-                            tid, r.get("error", "?"),
+                            tid,
+                            r.get("error", "?"),
                         )
                 except Exception:
                     self._log.exception("accel EXC: %s", tid)
@@ -135,7 +135,8 @@ class PreviewWorker(QThread):
                     if r.get("status") not in ("ok", "skipped"):
                         self._log.warning(
                             "post FAILED: %s -> %s",
-                            tid, r.get("error", "?"),
+                            tid,
+                            r.get("error", "?"),
                         )
                 except Exception:
                     self._log.exception("post EXC: %s", tid)
@@ -164,29 +165,19 @@ class PreviewWorker(QThread):
                 if not found:
                     continue
                 data = found[0]
-                data.filters = {
-                    k: v for k, v in data.filters.items()
-                    if k in allowed_pp
-                }
-                data.envelopes = {
-                    k: v for k, v in data.envelopes.items()
-                    if k in allowed_env
-                }
+                data.filters = {k: v for k, v in data.filters.items() if k in allowed_pp}
+                data.envelopes = {k: v for k, v in data.envelopes.items() if k in allowed_env}
                 data.envelope_values = {
-                    k: v for k, v in data.envelope_values.items()
-                    if k in allowed_env
+                    k: v for k, v in data.envelope_values.items() if k in allowed_env
                 }
                 data.envelope_upper = {
-                    k: v for k, v in data.envelope_upper.items()
-                    if k in allowed_env
+                    k: v for k, v in data.envelope_upper.items() if k in allowed_env
                 }
                 data.envelope_lower = {
-                    k: v for k, v in data.envelope_lower.items()
-                    if k in allowed_env
+                    k: v for k, v in data.envelope_lower.items() if k in allowed_env
                 }
                 data.envelope_indices = {
-                    k: v for k, v in data.envelope_indices.items()
-                    if k in allowed_env
+                    k: v for k, v in data.envelope_indices.items() if k in allowed_env
                 }
                 tasks_data.append(data)
 
@@ -196,8 +187,10 @@ class PreviewWorker(QThread):
             self.finished.emit(self._gen, tasks_data)
         except Exception as e:
             import traceback
+
             self._log.error(
-                "Preview crashed:\n%s", traceback.format_exc(),
+                "Preview crashed:\n%s",
+                traceback.format_exc(),
             )
             self.failed.emit(
                 self._gen,

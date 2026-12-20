@@ -27,11 +27,14 @@ def multi_config(tmp_path):
             {"type": "zeta", "params": {"s": 6}},
         ],
         "noise": [],
-        "accelerators": [{
-            "type": "aitken_delta2", "params": {},
-            "n_max": 100,
-            "stopping": [{"type": "max_iter", "params": {"n": 50}}],
-        }],
+        "accelerators": [
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 100,
+                "stopping": [{"type": "max_iter", "params": {"n": 50}}],
+            }
+        ],
     }
     p = tmp_path / "config.json"
     p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
@@ -41,7 +44,9 @@ def multi_config(tmp_path):
 def _run_cli(project_root, args):
     return subprocess.run(
         [sys.executable, "-m", "arbacc.cli", *args],
-        capture_output=True, text=True, cwd=str(project_root),
+        capture_output=True,
+        text=True,
+        cwd=str(project_root),
     )
 
 
@@ -53,14 +58,14 @@ def test_cli_parallel_all_tasks_done(multi_config, project_root, tmp_path):
         ["run", str(multi_config), "--output", str(out), "--parallel", "4"],
     )
     assert r.returncode == 0, f"stderr={r.stderr}"
-    assert "Parallel mode" in r.stdout, (
-        f"CLI не перешёл в параллельный режим. stdout={r.stdout!r}"
-    )
+    assert "Parallel mode" in r.stdout, f"CLI не перешёл в параллельный режим. stdout={r.stdout!r}"
     assert "Done: 4" in r.stdout, r.stdout
 
 
 def test_cli_parallel_results_match_sequential(
-    multi_config, project_root, tmp_path,
+    multi_config,
+    project_root,
+    tmp_path,
 ):
     """Параллельный и последовательный прогоны дают одинаковые task_id."""
     out_seq = tmp_path / "out_seq"
@@ -74,18 +79,11 @@ def test_cli_parallel_results_match_sequential(
 
     r2 = _run_cli(
         project_root,
-        ["run", str(multi_config), "--output", str(out_par),
-         "--parallel", "4"],
+        ["run", str(multi_config), "--output", str(out_par), "--parallel", "4"],
     )
     assert r2.returncode == 0, r2.stderr
 
-    files_seq = sorted(
-        p.relative_to(out_seq)
-        for p in (out_seq / "accel").rglob("result.json")
-    )
-    files_par = sorted(
-        p.relative_to(out_par)
-        for p in (out_par / "accel").rglob("result.json")
-    )
+    files_seq = sorted(p.relative_to(out_seq) for p in (out_seq / "accel").rglob("result.json"))
+    files_par = sorted(p.relative_to(out_par) for p in (out_par / "accel").rglob("result.json"))
     assert files_seq == files_par
     assert len(files_seq) == 4

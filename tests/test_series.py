@@ -11,6 +11,7 @@ from tests.conftest import KNOWN
 
 # --- Параметризация по сериям -----------------------------------------------
 
+
 @pytest.mark.parametrize("s", [2, 3, 4, 5, 10, 20])
 def test_zeta_first_terms(s, ctx):
     """zeta(s): a_0 = 1, a_1 = 1/2^s."""

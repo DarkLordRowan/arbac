@@ -5,8 +5,6 @@
     Простейший тест с аналитически известной суммой 1/(1-q) для |q| < 1.
     Позволяет проверять метрики без внешних констант.
 
-Как расширять:
-    Шаблон для нового ряда: замени generate() и PARAM_SPEC.
 """
 
 from __future__ import annotations
@@ -19,7 +17,11 @@ from arbacc.core.series import SeriesBase
 
 @register("series", "geometric")
 class GeometricSeries(SeriesBase):
-    """Σ q^n = 1/(1-q) при |q| < 1."""
+    """aₙ=qⁿ, S=1/(1−q) при |q|<1.
+
+    NIST DLMF, формула 4.6.7.
+    https://dlmf.nist.gov/4.6.E7
+    """
 
     name = "geometric"
     display_name = "geom"
@@ -63,8 +65,9 @@ class GeometricSeries(SeriesBase):
         one = ctx.number(1)
         # Geometric sum exists only for |q|<1; /4.6 (binomial series).
         # https://dlmf.nist.gov/4.6
-        if not b.is_finite(q, ctx.dps) or b.sign(
-            b.sub(one, b.abs_val(q, ctx.dps), ctx.dps), ctx.dps
-        ) <= 0:
+        if (
+            not b.is_finite(q, ctx.dps)
+            or b.sign(b.sub(one, b.abs_val(q, ctx.dps), ctx.dps), ctx.dps) <= 0
+        ):
             raise ValueError("Geometric series sum requires |q| < 1")
         return b.div(one, b.sub(one, q, ctx.dps), ctx.dps)

@@ -19,9 +19,14 @@ def _autodiscover() -> None:
         module = importlib.import_module(f"{__name__}.{info.name}")
         from arbacc.core.accelerator import AcceleratorBase
         from ._audit import instrument
+
         for cls in vars(module).values():
-            if (isinstance(cls, type) and cls.__module__ == module.__name__
-                    and issubclass(cls, AcceleratorBase) and "step" in vars(cls)):
+            if (
+                isinstance(cls, type)
+                and cls.__module__ == module.__name__
+                and issubclass(cls, AcceleratorBase)
+                and "step" in vars(cls)
+            ):
                 cls.step = instrument(cls.step)
 
 

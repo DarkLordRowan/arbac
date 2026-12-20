@@ -28,11 +28,13 @@ class Crosshair:
         self._snap_points: list[tuple[float, float, object]] = []
 
         self._vline = pg.InfiniteLine(
-            angle=90, movable=False,
+            angle=90,
+            movable=False,
             pen=pg.mkPen("#f0c674", width=1, style=Qt.PenStyle.DotLine),
         )
         self._hline = pg.InfiniteLine(
-            angle=0, movable=False,
+            angle=0,
+            movable=False,
             pen=pg.mkPen("#f0c674", width=1, style=Qt.PenStyle.DotLine),
         )
         self._label = pg.TextItem(color="#f0c674", anchor=(0, 1))
@@ -65,11 +67,13 @@ class Crosshair:
     def recreate(self):
         """Пересоздаёт элементы после plot.clear()."""
         self._vline = pg.InfiniteLine(
-            angle=90, movable=False,
+            angle=90,
+            movable=False,
             pen=pg.mkPen("#f0c674", width=1, style=Qt.PenStyle.DotLine),
         )
         self._hline = pg.InfiniteLine(
-            angle=0, movable=False,
+            angle=0,
+            movable=False,
             pen=pg.mkPen("#f0c674", width=1, style=Qt.PenStyle.DotLine),
         )
         self._label = pg.TextItem(color="#f0c674", anchor=(0, 1))

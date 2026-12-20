@@ -6,8 +6,6 @@
     Если траектория оценок содержит редкие «вылеты» — медиана
     их уберёт, а KZ размажет.
 
-Как расширять:
-    Для взвешенной медианы или процентилей — новый класс.
 """
 
 from __future__ import annotations
@@ -21,7 +19,12 @@ from arbacc.core.registry import register
 
 @register("postprocess", "median")
 class MedianFilter(PostprocessorBase):
-    """Скользящая медиана."""
+    """Центрированная медиана yᵢ=med(xᵢ₋ₕ,…,xᵢ₊ₕ). Нечётное окно 2h+1≥3, для оценки нужны будущие
+    точки.
+
+    NIST/SEMATECH. Measures of Location, §1.3.5.1, определение статистики.
+    https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm
+    """
 
     name = "median"
     display_name = "med"
@@ -67,7 +70,7 @@ class MedianFilter(PostprocessorBase):
         half = window // 2
         smoothed: list[Any] = []
         for i in range(half, n - half):
-            w = estimates[i - half: i + half + 1]
+            w = estimates[i - half : i + half + 1]
             sorted_w = _sort_values(w, ctx)
             smoothed.append(sorted_w[half])
 
@@ -87,9 +90,11 @@ class MedianFilter(PostprocessorBase):
 
 def _sort_values(values: list[Any], ctx: Context) -> list[Any]:
     """Сортирует список чисел backend'а через cmp_to_key."""
+
     def cmp(a, b):
         return ctx.backend.sign(
             ctx.backend.sub(a, b, ctx.dps),
             ctx.dps,
         )
+
     return sorted(values, key=functools.cmp_to_key(cmp))

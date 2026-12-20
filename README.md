@@ -1,6 +1,29 @@
-# arbac
-Arbitrary precision + convergence acceleration + Envelopes  
+# ARBAC · Ускорение сходимости
 
-## Mathematical verification
+Сравнивайте преобразования последовательностей при одинаковом расходе исходных данных. Для рядов алгоритм получает частичные суммы, для рекурсий — сами значения. Истинный предел, если он известен, нужен для контроля ошибки.
 
-See [verification, literature and migration status](docs/mathematical-verification.md).
+## Запуск
+
+В Windows после установки откройте `START_ARBAC.cmd`. Команда `ARBAC_SHELL.cmd` открывает консоль проекта, `CHECK_ARBAC.cmd` запускает тесты. При ручной установке сначала создайте виртуальное окружение и выполните `python -m pip install -r requirements.txt`.
+
+Минимальный пример вычисляет ζ(3) с ускорением по Эйткену.
+
+```sh
+python -m arbacc validate examples/config_minimal.json
+python -m arbacc plan examples/config_minimal.json
+python -m arbacc run examples/config_minimal.json
+```
+
+## Где искать реализацию
+
+| Задача | Точка входа |
+|---|---|
+| Выбрать формулу и параметры | [Математический справочник](docs/README.md) |
+| Реализовать метод или новый ряд | [Вычислительное ядро](arbacc/README.md) |
+| Проверить алгоритм на известном ответе | [Тесты](tests/README.md) |
+| Запустить серию опытов с выводом Parquet | [Исследовательский режим](arbac_research/README.md) и [его проверки](research_tests/README.md) |
+| Изменить редактор параметров или просмотр графиков | [Интерфейс](gui/README.md) |
+| Найти конфигурацию запуска | [Примеры](examples/README.md) |
+| Пересобрать справочник или эталон QELG | [Инструменты](tools/README.md) |
+
+Для воспроизводимости сохраняйте конфигурацию, версию кода, тип арифметики, точность, округление и seed. Результаты держите отдельно от исходников.

@@ -26,15 +26,17 @@ def minimal_config(tmp_path, project_root):
         "precision": {"backend": "mpmath", "dps": 30},
         "series": [{"type": "zeta", "params": {"s": 3}}],
         "noise": [],
-        "accelerators": [{
-            "type": "aitken_delta2", "params": {},
-            "n_max": 50,
-            "stopping": [{"type": "max_iter", "params": {"n": 20}}],
-        }],
+        "accelerators": [
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 50,
+                "stopping": [{"type": "max_iter", "params": {"n": 20}}],
+            }
+        ],
     }
     path = tmp_path / "config.json"
-    path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2),
-                    encoding="utf-8")
+    path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
 
 
@@ -42,7 +44,9 @@ def _run_cli(project_root: Path, args: list[str]) -> subprocess.CompletedProcess
     """Запускает CLI в подпроцессе."""
     return subprocess.run(
         [sys.executable, "-m", "arbacc.cli", *args],
-        capture_output=True, text=True, cwd=str(project_root),
+        capture_output=True,
+        text=True,
+        cwd=str(project_root),
     )
 
 
@@ -63,8 +67,7 @@ def test_cli_validate_bad(project_root, tmp_path):
 def test_cli_plan(minimal_config, project_root, tmp_path):
     """plan создаёт plan.jsonl."""
     out = tmp_path / "out_plan"
-    r = _run_cli(project_root,
-                 ["plan", str(minimal_config), "--output", str(out)])
+    r = _run_cli(project_root, ["plan", str(minimal_config), "--output", str(out)])
     assert r.returncode == 0, f"stderr={r.stderr}"
     assert (out / "plan.jsonl").exists()
 
@@ -72,8 +75,7 @@ def test_cli_plan(minimal_config, project_root, tmp_path):
 def test_cli_run(minimal_config, project_root, tmp_path):
     """run выполняет задачу, создаёт progress.json."""
     out = tmp_path / "out_run"
-    r = _run_cli(project_root,
-                 ["run", str(minimal_config), "--output", str(out)])
+    r = _run_cli(project_root, ["run", str(minimal_config), "--output", str(out)])
     assert r.returncode == 0, f"stderr={r.stderr}"
     assert (out / "progress.json").exists()
 
@@ -82,9 +84,9 @@ def test_cli_run_skip_existing(minimal_config, project_root, tmp_path):
     """--skip-existing скипает посчитанное."""
     out = tmp_path / "out_skip"
     _run_cli(project_root, ["run", str(minimal_config), "--output", str(out)])
-    r = _run_cli(project_root,
-                 ["run", str(minimal_config), "--output", str(out),
-                  "--skip-existing"])
+    r = _run_cli(
+        project_root, ["run", str(minimal_config), "--output", str(out), "--skip-existing"]
+    )
     assert r.returncode == 0, r.stderr
     # В последовательном режиме печатается "SKIP  task_id",
     # в параллельном — "Skipped: N" в итоговой строке.

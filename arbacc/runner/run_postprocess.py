@@ -102,15 +102,13 @@ def run_postprocessors(
 
     for pp in postprocessors:
         post_result = pp.apply(estimates, ctx)
-        d = (
-            digits_gained(post_result.final, exact, ctx)
-            if exact is not None else None
-        )
+        d = digits_gained(post_result.final, exact, ctx) if exact is not None else None
         out[pp.name] = {
             "params": dict(pp.params),
             "final": (
                 ctx.backend.to_str(post_result.final, ctx.dps)
-                if post_result.final is not None else None
+                if post_result.final is not None
+                else None
             ),
             "digits_gained": d,
             "meta": post_result.meta,
@@ -167,14 +165,13 @@ def save_postprocess_results(
         }
         records = []
         for k, v in enumerate(values_obj):
-            records.append({
-                "k": k,
-                "value": (
-                    ctx.backend.to_str(v, ctx.dps)
-                    if v is not None else None
-                ),
-                "_task_meta": task_meta,
-            })
+            records.append(
+                {
+                    "k": k,
+                    "value": (ctx.backend.to_str(v, ctx.dps) if v is not None else None),
+                    "_task_meta": task_meta,
+                }
+            )
         save_values(sub / "values", records)
 
         # summary.json

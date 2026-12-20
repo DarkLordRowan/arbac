@@ -9,6 +9,7 @@ import pytest
 def _reset_log_module(monkeypatch, logs_root):
     """Сбрасывает глобальное состояние log.py и указывает новый root."""
     from gui.common import log as L
+
     monkeypatch.setattr(L, "LOGS_ROOT", logs_root)
     monkeypatch.setattr(L, "_configured", False)
     monkeypatch.setattr(L, "_session_dir", None)
@@ -60,9 +61,7 @@ def test_cleanup_removes_old_sessions(tmp_path, monkeypatch):
     n = L._cleanup_old_sessions()
     assert n == 5
 
-    remaining = sorted(
-        p.name for p in logs_root.iterdir() if p.is_dir()
-    )
+    remaining = sorted(p.name for p in logs_root.iterdir() if p.is_dir())
     assert len(remaining) == 20
     # Удалены самые ранние.
     assert "session_2026-01-01_00-00-00" not in remaining
@@ -74,6 +73,7 @@ def test_two_setups_dont_duplicate_handlers(tmp_path, monkeypatch):
     L = _reset_log_module(monkeypatch, tmp_path / "logs")
     L.setup()
     import logging
+
     n1 = len(logging.getLogger("arbacc.gui").handlers)
     # Форсируем повторный setup.
     monkeypatch.setattr(L, "_configured", False)

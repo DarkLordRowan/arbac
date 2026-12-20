@@ -12,7 +12,12 @@ from typing import Any
 
 from PyQt6.QtCore import pyqtSignal, QTimer
 from PyQt6.QtWidgets import (
-    QGroupBox, QVBoxLayout, QHBoxLayout, QLineEdit, QLabel, QComboBox,
+    QGroupBox,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QLabel,
+    QComboBox,
 )
 
 
@@ -75,8 +80,7 @@ class PrecisionSection(QGroupBox):
         row2 = QHBoxLayout()
         lbl_d = QLabel("dps:")
         lbl_d.setToolTip(
-            "dps = десятичные значащие цифры.\n"
-            "Можно список через запятую: 30, 50, 100."
+            "dps = десятичные значащие цифры.\nМожно список через запятую: 30, 50, 100."
         )
         row2.addWidget(lbl_d)
         self._dps = QLineEdit("30")
@@ -164,17 +168,13 @@ class PrecisionSection(QGroupBox):
     @staticmethod
     def _parse_list(text: str) -> list[str]:
         """Разбирает 'a, b, c' → ['a', 'b', 'c']."""
-        return [
-            p.strip() for p in text.replace(",", " ").split()
-            if p.strip()
-        ]
+        return [p.strip() for p in text.replace(",", " ").split() if p.strip()]
 
     def to_dict(self) -> dict[str, Any]:
         # backend — строка или список.
         backends = self._parse_list(self._backend.currentText())
         backend_value: Any = (
-            backends if len(backends) > 1
-            else (backends[0] if backends else "mpmath")
+            backends if len(backends) > 1 else (backends[0] if backends else "mpmath")
         )
 
         # dps — int или список.
@@ -199,9 +199,7 @@ class PrecisionSection(QGroupBox):
         if not roundings:
             roundings = ["nearest"]
         if not (len(roundings) == 1 and roundings[0] == "nearest"):
-            out["rounding"] = (
-                roundings if len(roundings) > 1 else roundings[0]
-            )
+            out["rounding"] = roundings if len(roundings) > 1 else roundings[0]
         return out
 
     def from_dict(self, d: dict[str, Any]) -> None:
@@ -209,9 +207,7 @@ class PrecisionSection(QGroupBox):
         try:
             backend = d.get("backend", "mpmath")
             if isinstance(backend, list):
-                self._backend.setCurrentText(
-                    ", ".join(str(b) for b in backend)
-                )
+                self._backend.setCurrentText(", ".join(str(b) for b in backend))
             else:
                 idx = self._backend.findText(str(backend))
                 if idx >= 0:
@@ -242,6 +238,7 @@ def _available_backends() -> list[str]:
     try:
         import arbacc.precision  # noqa: F401
         from arbacc.precision import list_backends
+
         names = list_backends()
         return names if names else ["mpmath"]
     except Exception:
@@ -252,6 +249,7 @@ def _backend_supported_rounding(name: str) -> tuple[str, ...]:
     """Какие rounding поддерживает backend."""
     try:
         from arbacc.precision import get_backend
+
         return get_backend(name).SUPPORTED_ROUNDING
     except Exception:
         return ("nearest", "floor", "ceiling")

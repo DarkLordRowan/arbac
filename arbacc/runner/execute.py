@@ -61,6 +61,7 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
         # Для mpmath устанавливаем глобальный dps.
         if backend_name == "mpmath":
             import mpmath as mp
+
             mp.mp.dps = dps
 
         # 2. Series.
@@ -88,8 +89,10 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
             stopping.append(SCls(params=spec.get("params", {})))
         stopping_mode = task["accelerator"].get("stopping_mode", "any")
 
-        online_envelopes = [get("envelopes", spec["type"])(params=spec["params"])
-                            for spec in task["accelerator"].get("online_envelopes", [])]
+        online_envelopes = [
+            get("envelopes", spec["type"])(params=spec["params"])
+            for spec in task["accelerator"].get("online_envelopes", [])
+        ]
 
         # 7. n_max.
         n_max = int(task["accelerator"].get("n_max", 100000))
@@ -103,16 +106,18 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
             online_envelopes=online_envelopes,
             ctx=ctx,
             n_max=n_max,
-            **{k:task["accelerator"][k] for k in ("shadow_stop","online_smoothing","jump_detection") if k in task["accelerator"]},
+            **{
+                k: task["accelerator"][k]
+                for k in ("shadow_stop", "online_smoothing", "jump_detection")
+                if k in task["accelerator"]
+            },
         )
-        result.meta['source_kind']=getattr(source,'kind','terms')
-        result.meta['reference_kind']=getattr(series,'reference_kind','ordinary_sum')
-        result.meta['reference_is_true_limit']=getattr(series,'reference_is_true_limit',None)
+        result.meta["source_kind"] = getattr(source, "kind", "terms")
+        result.meta["reference_kind"] = getattr(series, "reference_kind", "ordinary_sum")
+        result.meta["reference_is_true_limit"] = getattr(series, "reference_is_true_limit", None)
         result.exact_sum = series.exact_sum(ctx)
         if result.exact_sum is not None and result.estimate is not None:
-            result.digits_gained = digits_gained(
-                result.estimate, result.exact_sum, ctx
-            )
+            result.digits_gained = digits_gained(result.estimate, result.exact_sum, ctx)
 
         # 9. Сохранение.
         input_payload = build_input_payload(task)
@@ -171,10 +176,7 @@ def execute_post(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
         ctx = Context(backend=backend, dps=dps, rounding=rounding)
 
         # Путь к родительскому результату.
-        parent_dir = (
-            output_root / "accel"
-            / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-        )
+        parent_dir = output_root / "accel" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
         result_path = parent_dir / "result.json"
 
         if not result_path.exists():
@@ -200,9 +202,7 @@ def execute_post(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
         offline_envelopes = []
         if task.get("postprocess") is not None:
             PPCls = get("postprocess", task["postprocess"]["type"])
-            postprocessors.append(
-                PPCls(params=task["postprocess"].get("params", {}))
-            )
+            postprocessors.append(PPCls(params=task["postprocess"].get("params", {})))
         if task.get("envelope") is not None:
             EnvCls = get("envelopes", task["envelope"]["type"])
             env_params = dict(task["envelope"].get("params", {}))
@@ -280,9 +280,7 @@ def _load_accelerated_result(
     estimate = None
     if result_obj.get("estimate") is not None:
         try:
-            estimate = ctx.backend.from_str(
-                result_obj["estimate"], ctx.dps
-            )
+            estimate = ctx.backend.from_str(result_obj["estimate"], ctx.dps)
         except Exception:
             estimate = None
 
@@ -295,8 +293,11 @@ def _load_accelerated_result(
         n_max=result_obj.get("n_max"),
         stopped_by=result_obj.get("stopped_by", ""),
         status=result_obj.get("status", "ok"),
-        exact_sum=(ctx.backend.from_str(result_obj['exact_sum'],ctx.dps)
-                   if result_obj.get('exact_sum') is not None else None),
+        exact_sum=(
+            ctx.backend.from_str(result_obj["exact_sum"], ctx.dps)
+            if result_obj.get("exact_sum") is not None
+            else None
+        ),
         digits_gained=result_obj.get("digits_gained"),
         meta=result_obj.get("meta", {}),
     )

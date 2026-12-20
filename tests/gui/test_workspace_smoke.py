@@ -13,6 +13,7 @@ def workspace(qapp, no_messagebox):
     """Свежий Workspace с отключёнными диалогами."""
     from gui.workspace import Workspace
     from gui.workspace.state import AppState
+
     ws = Workspace(AppState())
     yield ws
     ws.window.close()
@@ -21,8 +22,14 @@ def workspace(qapp, no_messagebox):
 def test_workspace_instantiates(workspace):
     """Workspace создаётся, все кнопки на месте."""
     for attr in (
-        "_btn_open", "_btn_save", "_btn_save_as", "_btn_validate",
-        "_btn_plan", "_btn_visualise", "_btn_run", "_btn_analysis",
+        "_btn_open",
+        "_btn_save",
+        "_btn_save_as",
+        "_btn_validate",
+        "_btn_plan",
+        "_btn_visualise",
+        "_btn_run",
+        "_btn_analysis",
         "_btn_clear_cache",
     ):
         assert hasattr(workspace, attr), f"нет кнопки {attr}"
@@ -52,7 +59,8 @@ def test_clear_cache_button(workspace):
 def test_json_tab_roundtrip(workspace):
     """Правка JSON обновляет state.config_dict."""
     cfg = {
-        "run_id": "t", "output": "out",
+        "run_id": "t",
+        "output": "out",
         "precision": {"backend": "mpmath", "dps": 30},
         "series": [{"type": "zeta", "params": {"s": 3}}],
         "noise": [],
@@ -64,25 +72,31 @@ def test_json_tab_roundtrip(workspace):
 
 def test_validate_button_works(workspace, tmp_path):
     """Кнопка Validate не падает на валидном конфиге."""
-    workspace._on_json_edited({
-        "run_id": "t", "output": "out",
-        "precision": {"backend": "mpmath", "dps": 30},
-        "series": [{"type": "zeta", "params": {"s": 3}}],
-        "noise": [],
-        "accelerators": [{"type": "aitken_delta2", "params": {}}],
-    })
+    workspace._on_json_edited(
+        {
+            "run_id": "t",
+            "output": "out",
+            "precision": {"backend": "mpmath", "dps": 30},
+            "series": [{"type": "zeta", "params": {"s": 3}}],
+            "noise": [],
+            "accelerators": [{"type": "aitken_delta2", "params": {}}],
+        }
+    )
     workspace._btn_validate.click()
 
 
 def test_plan_button_works(workspace):
     """Кнопка Plan не падает."""
-    workspace._on_json_edited({
-        "run_id": "t", "output": "out",
-        "precision": {"backend": "mpmath", "dps": 30},
-        "series": [{"type": "zeta", "params": {"s": 3}}],
-        "noise": [],
-        "accelerators": [{"type": "aitken_delta2", "params": {}}],
-    })
+    workspace._on_json_edited(
+        {
+            "run_id": "t",
+            "output": "out",
+            "precision": {"backend": "mpmath", "dps": 30},
+            "series": [{"type": "zeta", "params": {"s": 3}}],
+            "noise": [],
+            "accelerators": [{"type": "aitken_delta2", "params": {}}],
+        }
+    )
     workspace._btn_plan.click()
 
 

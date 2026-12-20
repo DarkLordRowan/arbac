@@ -67,7 +67,7 @@ def format_short_params(spec: dict, params: dict) -> str:
 
     # --- 1. Порядок PARAM_SPEC ---
     for k in spec.keys():
-        seen.add(k)               # ← помечаем как обработанный
+        seen.add(k)  # ← помечаем как обработанный
         if k not in params:
             continue
         pspec = spec[k]

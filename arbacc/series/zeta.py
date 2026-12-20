@@ -5,9 +5,6 @@
     Классический эталон для тестов ускорения сходимости. Для s=3
     сходится медленно, для s=10 — быстро.
 
-Как расширять:
-    Этот файл — шаблон для нового ряда. Замени name, display_name,
-    PARAM_SPEC, generate и зарегистрируй под новым именем.
 """
 
 from __future__ import annotations
@@ -20,7 +17,11 @@ from arbacc.core.series import SeriesBase
 
 @register("series", "zeta")
 class ZetaSeries(SeriesBase):
-    """ζ(s) = Σ 1/n^s, n от 1 до ∞."""
+    """aₙ=1/kˢ, обычная сумма ζ(s) при s>1.
+
+    NIST DLMF, §25.2.1.
+    https://dlmf.nist.gov/25.2.E1
+    """
 
     #: Стабильный id (используется в путях output).
     name = "zeta"
@@ -53,9 +54,9 @@ class ZetaSeries(SeriesBase):
             число backend'а.
         """
         s = ctx.number(self.params["s"])
-        k = ctx.number(n + 1)                       # 1-based индекс
-        neg_s = ctx.backend.neg(s, ctx.dps)         # -s
-        return ctx.backend.pow(k, neg_s, ctx.dps)   # k^(-s)
+        k = ctx.number(n + 1)  # 1-based индекс
+        neg_s = ctx.backend.neg(s, ctx.dps)  # -s
+        return ctx.backend.pow(k, neg_s, ctx.dps)  # k^(-s)
 
     def analytic_sum(self, ctx: Context) -> Any:
         """
@@ -70,8 +71,9 @@ class ZetaSeries(SeriesBase):
         s = ctx.number(self.params["s"])
         # Analytic continuation is not the sum of this Dirichlet series.
         # https://dlmf.nist.gov/25.2#E1 requires Re(s)>1.
-        if not ctx.backend.is_finite(s, ctx.dps) or ctx.backend.sign(
-            ctx.backend.sub(s, ctx.number(1), ctx.dps), ctx.dps
-        ) <= 0:
+        if (
+            not ctx.backend.is_finite(s, ctx.dps)
+            or ctx.backend.sign(ctx.backend.sub(s, ctx.number(1), ctx.dps), ctx.dps) <= 0
+        ):
             raise ValueError("Zeta Dirichlet series sum requires s > 1")
         return ctx.backend.zeta(s, ctx.dps)

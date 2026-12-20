@@ -12,7 +12,10 @@ from PyQt6.QtWidgets import QTabWidget
 
 from gui.run_mode.json_preview import JsonPreview
 from gui.view_mode.tabs import (
-    OverviewTab, ResidualTab, TablesTab, AnalysisTab,
+    OverviewTab,
+    ResidualTab,
+    TablesTab,
+    AnalysisTab,
 )
 
 

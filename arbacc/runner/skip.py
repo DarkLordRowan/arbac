@@ -78,10 +78,7 @@ def should_skip(
         True, если задачу можно пропустить.
     """
     ids = task["ids"]
-    dir_path = (
-        output_root / "accel"
-        / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-    )
+    dir_path = output_root / "accel" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
     result_path = dir_path / "result.json"
     manifest_path = dir_path / "manifest.json"
 
@@ -105,6 +102,7 @@ def should_skip(
         return False
 
     return True
+
 
 def should_skip_post(
     task: dict[str, Any],
@@ -137,10 +135,7 @@ def should_skip_post(
         True, если задачу можно пропустить.
     """
     ids = task["ids"]
-    dir_path = (
-        output_root / "postprocess"
-        / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-    )
+    dir_path = output_root / "postprocess" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
     if not dir_path.exists():
         return False
     if not (dir_path / "manifest.json").exists():

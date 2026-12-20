@@ -20,11 +20,14 @@ def batch_config():
             {"type": "zeta", "params": {"s": 4}},
         ],
         "noise": [],
-        "accelerators": [{
-            "type": "aitken_delta2", "params": {},
-            "n_max": 50,
-            "stopping": [{"type": "max_iter", "params": {"n": 20}}],
-        }],
+        "accelerators": [
+            {
+                "type": "aitken_delta2",
+                "params": {},
+                "n_max": 50,
+                "stopping": [{"type": "max_iter", "params": {"n": 20}}],
+            }
+        ],
     }
 
 
@@ -54,9 +57,7 @@ def test_execute_batch_creates_results(batch_config, tmp_path):
     for task in plan["accel"]:
         ids = task["ids"]
         result = (
-            out / "accel"
-            / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-            / "result.json"
+            out / "accel" / ids["series_id"] / ids["noise_id"] / ids["accel_id"] / "result.json"
         )
         assert result.exists(), f"нет result.json для {task['task_id']}"
 
@@ -75,10 +76,7 @@ def test_execute_batch_matches_sequential(batch_config, tmp_path):
 
     for task in plan["accel"]:
         ids = task["ids"]
-        rel = (
-            Path("accel") / ids["series_id"] / ids["noise_id"]
-            / ids["accel_id"] / "result.json"
-        )
+        rel = Path("accel") / ids["series_id"] / ids["noise_id"] / ids["accel_id"] / "result.json"
         rp = out_p / rel
         rs = out_s / rel
         assert rp.exists() and rs.exists()

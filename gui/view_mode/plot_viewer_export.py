@@ -117,17 +117,19 @@ def build_plot_viewer_data(
         if not px:
             continue
 
-        out_lines.append({
-            "name": rec["label"],
-            "x": px,
-            "y": py,
-            "color": _hex_to_rgba255(rec["color"]),
-            "width": float(rec.get("width", 2)),
-            "style": _PEN_STYLE_MAP.get(rec.get("style"), "Solid"),
-            "marker": "None",
-            "marker_size": 6,
-            "visible": True,
-        })
+        out_lines.append(
+            {
+                "name": rec["label"],
+                "x": px,
+                "y": py,
+                "color": _hex_to_rgba255(rec["color"]),
+                "width": float(rec.get("width", 2)),
+                "style": _PEN_STYLE_MAP.get(rec.get("style"), "Solid"),
+                "marker": "None",
+                "marker_size": 6,
+                "visible": True,
+            }
+        )
 
         for x in px:
             if x_min is None or x < x_min:
@@ -151,16 +153,16 @@ def build_plot_viewer_data(
         y_min, y_max = y_min - 1, y_max + 1
 
     grid_type = "Symlog" if scale == "symlog" else "Normal"
-    log_linthresh = (
-        math.log10(symlog_linthresh) if scale == "symlog" else -10.0
-    )
+    log_linthresh = math.log10(symlog_linthresh) if scale == "symlog" else -10.0
 
     return {
         "x_axis": "n_used",  # ARBAC_GUI_M_AXIS_V4
         "grid": {"type": grid_type, "log_linthresh": log_linthresh},
         "bounds": {
-            "x_min": x_min, "x_max": x_max,
-            "y_min": y_min, "y_max": y_max,
+            "x_min": x_min,
+            "x_max": x_max,
+            "y_min": y_min,
+            "y_max": y_max,
         },
         "lines": out_lines,
     }

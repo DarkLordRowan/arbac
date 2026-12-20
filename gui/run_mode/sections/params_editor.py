@@ -14,8 +14,14 @@ import json
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
-    QWidget, QFormLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton,
-    QFileDialog, QComboBox,
+    QWidget,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QHBoxLayout,
+    QPushButton,
+    QFileDialog,
+    QComboBox,
 )
 
 from arbacc.core.registry import get
@@ -66,11 +72,7 @@ class ParamsEditor(QWidget):
         self._required = Cls.required_params() or set()
         self._spec = getattr(Cls, "param_spec", lambda: {})() or {}
 
-        all_params = sorted(
-            set(self._defaults.keys())
-            | self._required
-            | set(self._spec.keys())
-        )
+        all_params = sorted(set(self._defaults.keys()) | self._required | set(self._spec.keys()))
 
         if not all_params:
             self._add_hint("(no parameters)")
@@ -90,7 +92,9 @@ class ParamsEditor(QWidget):
 
         # Метка — только имя (+ '*' для обязательных).
         # Всё остальное — в tooltip.
-        label_text = ("exact_sum [manual override]" if name == "exact_sum" else name) + (" *" if is_required else "")  # RUMP_GUI_REFERENCE_FIX_V2
+        label_text = ("exact_sum (manual override)" if name == "exact_sum" else name) + (
+            " *" if is_required else ""
+        )  # RUMP_GUI_REFERENCE_FIX_V2
 
         label = QLabel(label_text)
         if is_required:
@@ -106,9 +110,7 @@ class ParamsEditor(QWidget):
             hi = spec.get("max", "+∞")
             tooltip_lines.append(f"диапазон: [{lo}, {hi}]")
         if spec.get("values"):
-            tooltip_lines.append(
-                f"значения: {', '.join(str(v) for v in spec['values'])}"
-            )
+            tooltip_lines.append(f"значения: {', '.join(str(v) for v in spec['values'])}")
         if is_required:
             tooltip_lines.append("обязательный")
         if name in self._defaults:
@@ -117,8 +119,12 @@ class ParamsEditor(QWidget):
             tooltip_lines.append("")
             tooltip_lines.append(spec["hint"])
         if name == "exact_sum":
-            tooltip_lines.append("Leave blank for automatic reference; manual input overrides the mathematical reference.")
-            tooltip_lines.append("For Rump 1/2/4, the automatic reference is a repeller, not a true limit.")
+            tooltip_lines.append(
+                "Leave blank for automatic reference; manual input overrides the mathematical reference."
+            )
+            tooltip_lines.append(
+                "For Rump 1/2/4, the automatic reference is a repeller, not a true limit."
+            )
         tip = "\n".join(tooltip_lines)
 
         label.setToolTip(tip)
@@ -156,9 +162,7 @@ class ParamsEditor(QWidget):
             btn = QPushButton("…")
             btn.setMaximumWidth(30)
             btn.setToolTip("Выбрать файл")
-            btn.clicked.connect(
-                lambda _=False, e=edit, n=name: self._on_browse(e, n)
-            )
+            btn.clicked.connect(lambda _=False, e=edit, n=name: self._on_browse(e, n))
             row_layout.addWidget(btn)
             row.setToolTip(tip)
             self._outer.addRow(label, row)
@@ -189,7 +193,23 @@ class ParamsEditor(QWidget):
                 text = w.text().strip()
                 if text == "":
                     continue
-                literal=(name.endswith(('_expression','_values','_csv','_column')) or name in ('expression','values','path','column','angles','real_roots','exact_sum') or (self._type_name=='benchmark_synthetic' and self._spec.get(name,{}).get('type')=='str'))
+                literal = (
+                    name.endswith(("_expression", "_values", "_csv", "_column"))
+                    or name
+                    in (
+                        "expression",
+                        "values",
+                        "path",
+                        "column",
+                        "angles",
+                        "real_roots",
+                        "exact_sum",
+                    )
+                    or (
+                        self._type_name == "benchmark_synthetic"
+                        and self._spec.get(name, {}).get("type") == "str"
+                    )
+                )
                 out[name] = text if literal else _parse_value(text)
         return out
 

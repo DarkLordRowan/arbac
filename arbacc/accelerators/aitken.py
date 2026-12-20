@@ -9,8 +9,6 @@
 
     На итерации k требует минимум k+3 членов.
 
-Как расширять:
-    Скопируй как шаблон для нового акселератора. Замени step().
 """
 
 from __future__ import annotations
@@ -24,11 +22,15 @@ from arbacc.core.stream import Stream, extend_partials
 
 @register("accelerators", "aitken_delta2")
 class AitkenDelta2(AcceleratorBase):
-    """Δ²-процесс Эйткена."""
+    """Δ² Эйткена. Tₙ = sₙ − (Δsₙ)²/Δ²sₙ. Один шаг использует три соседние точки."""
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods, Cambridge University Press (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 15 (Delta-squared processes)', 'relation': 'literature_family', 'implementation_note': 'Aitken Delta^2 expression; exact triple window.'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 27. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "NIST Digital Library of Mathematical Functions",
+        "url": "https://dlmf.nist.gov/3.9.E7",
+        "locator": "§3.9(iii), (3.9.7)",
+        "relation": "literature_family",
+        "implementation_note": "Aitken Delta^2 expression; exact triple window.",
+    }
 
     name = "aitken_delta2"
     display_name = "aitd2"
@@ -69,7 +71,7 @@ class AitkenDelta2(AcceleratorBase):
         k = state.iteration
 
         # Восстанавливаем накопленные частичные суммы.
-        partials=extend_partials(source,state.extra.get("partials",[]),ctx,k+3)
+        partials = extend_partials(source, state.extra.get("partials", []), ctx, k + 3)
 
         s_k = partials[k]
         s_k1 = partials[k + 1]

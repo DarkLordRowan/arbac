@@ -78,6 +78,7 @@ PARALLEL_WORKERS: int = 0
 
 # --- Загрузка --------------------------------------------------------
 
+
 def _load_settings_file() -> None:
     """Загружает settings.json, если он есть."""
     if not _SETTINGS_FILE.exists():
@@ -128,5 +129,4 @@ _apply_env_overrides()
 def describe() -> dict:
     """Возвращает все текущие настройки."""
     g = globals()
-    return {k: v for k, v in g.items()
-            if k.isupper() and not k.startswith("_")}
+    return {k: v for k, v in g.items() if k.isupper() and not k.startswith("_")}

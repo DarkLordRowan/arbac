@@ -26,9 +26,7 @@ def test_full_run_is_deterministic(config_minimal, tmp_path):
     assert r2["status"] == "ok", r2.get("error")
 
     ids = task["ids"]
-    rel = (
-        Path("accel") / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-    )
+    rel = Path("accel") / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
     it1 = load_iterations(out1 / rel / "iterations")
     it2 = load_iterations(out2 / rel / "iterations")
 

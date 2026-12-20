@@ -22,8 +22,13 @@ import json
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QProgressBar, QTextEdit,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QProgressBar,
+    QTextEdit,
 )
 from PyQt6.QtCore import QTimer, pyqtSignal
 
@@ -101,12 +106,8 @@ class RunnerWidget(QWidget):
         # Если output_root не задан — вычисляем из конфига.
         if output_root is None:
             try:
-                cfg = json.loads(
-                    Path(config_path).read_text(encoding="utf-8-sig")
-                )
-                output_root = str(
-                    Path(cfg.get("output", "out")) / cfg.get("run_id", "run")
-                )
+                cfg = json.loads(Path(config_path).read_text(encoding="utf-8-sig"))
+                output_root = str(Path(cfg.get("output", "out")) / cfg.get("run_id", "run"))
             except Exception:
                 output_root = None
 
@@ -196,8 +197,7 @@ class RunnerWidget(QWidget):
             self._progress.setMaximum(total)
             self._progress.setValue(done + failed + skipped)
             self._status.setText(
-                f"Running… done={done} failed={failed} "
-                f"skipped={skipped} / total={total}"
+                f"Running… done={done} failed={failed} skipped={skipped} / total={total}"
             )
         else:
             self._progress.setMaximum(100)

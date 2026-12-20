@@ -10,14 +10,14 @@ import pytest
 @pytest.fixture
 def overview(qapp):
     from gui.view_mode.tabs import OverviewTab
+
     tab = OverviewTab()
     yield tab
     tab.deleteLater()
 
 
 def test_scale_options(overview):
-    items = [overview._scale.itemText(i)
-             for i in range(overview._scale.count())]
+    items = [overview._scale.itemText(i) for i in range(overview._scale.count())]
     assert "linear" in items
     assert "log" in items
     assert "symlog" in items
@@ -65,7 +65,7 @@ def test_axis_inverse_log(overview):
     """axis.inverse в log = 10^y."""
     overview._scale.setCurrentText("log")
     # Проверим через from_display
-    y_real = overview._from_display_y(2.0)   # display 2.0 → 100
+    y_real = overview._from_display_y(2.0)  # display 2.0 → 100
     assert abs(y_real - 100.0) < 1e-6
 
 
@@ -77,25 +77,14 @@ def test_axis_inverse_symlog_roundtrip(overview):
         back = overview._from_display_y(display)
         assert abs(back - v) < abs(v) * 1e-6, f"{v} → {back}"
 
+
 def test_residual_symlog10_crosshair_roundtrip(qapp):
     """
     В Residual roundtrip: to_display → from_display даёт исходное.
     Проверяет, что crosshair покажет реальные значения.
     """
     from gui.view_mode.tabs import ResidualTab
-    tab = ResidualTab()
-    try:
-        tab._scale.setCurrentText("symlog10")
-        for v in (1.0, 1e-5, 1e-30, -1e-10):
-            display = tab._to_display_y(v)
-            back = tab._from_display_y(display)
-            assert abs(back - v) < abs(v) * 1e-6, f"{v} → {back}"
-    finally:
-        tab.deleteLater()        
 
-def test_residual_symlog10_display_roundtrip(qapp):
-    """См. выше: symlog10 (to_display ∘ from_display) = identity."""
-    from gui.view_mode.tabs import ResidualTab
     tab = ResidualTab()
     try:
         tab._scale.setCurrentText("symlog10")
@@ -106,9 +95,26 @@ def test_residual_symlog10_display_roundtrip(qapp):
     finally:
         tab.deleteLater()
 
+
+def test_residual_symlog10_display_roundtrip(qapp):
+    """См. выше: symlog10 (to_display ∘ from_display) = identity."""
+    from gui.view_mode.tabs import ResidualTab
+
+    tab = ResidualTab()
+    try:
+        tab._scale.setCurrentText("symlog10")
+        for v in (1.0, 1e-5, 1e-30, -1e-10):
+            display = tab._to_display_y(v)
+            back = tab._from_display_y(display)
+            assert abs(back - v) < abs(v) * 1e-6, f"{v} → {back}"
+    finally:
+        tab.deleteLater()
+
+
 def test_residual_symlog10_roundtrip_real(qapp):
     """real → display → real возвращает исходное (для crosshair)."""
     from gui.view_mode.tabs import ResidualTab
+
     tab = ResidualTab()
     try:
         tab._scale.setCurrentText("symlog10")
@@ -126,6 +132,7 @@ def test_residual_symlog10_transform_applies_symlog(qapp):
     symlog: real diff → symlog-значение.
     """
     from gui.view_mode.tabs import ResidualTab
+
     tab = ResidualTab()
     try:
         tab._scale.setCurrentText("symlog10")

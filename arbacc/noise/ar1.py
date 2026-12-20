@@ -9,8 +9,6 @@ AR(1) шум — коррелированный шум с памятью.
     При повторном wrap одного и того же инстанса состояние
     рассинхронизируется — поэтому wrap защищён от повторного вызова.
 
-Как расширять:
-    Для AR(p) или ARMA — по аналогии, следи за состоянием.
 """
 
 from __future__ import annotations
@@ -25,7 +23,11 @@ from arbacc.core.stream import Stream
 
 @register("noise", "ar1")
 class AR1Noise(NoiseBase):
-    """AR(1) шум: e_n = phi * e_{n-1} + sigma * eps_n."""
+    """Авторегрессия. eₙ=φeₙ₋₁+σZₙ, yₙ=xₙ+eₙ. Состояние обновляется в порядке поступления отсчётов.
+
+    Hyndman, Athanasopoulos. Forecasting, 3rd ed., §9.3.
+    https://otexts.com/fpp3/AR.html
+    """
 
     name = "ar1"
     display_name = "ar1"
@@ -59,9 +61,9 @@ class AR1Noise(NoiseBase):
         super().__init__(params, seed)
         stream_id = f"ar1|{(params or {}).get('phi')}|{(params or {}).get('sigma')}"
         self._rng = CounterRNG(seed, stream_id)
-        self._state: list[Any] = []      # кэш e_n
+        self._state: list[Any] = []  # кэш e_n
         self._last_n: int = -1
-        self._wrapped: bool = False      # защита от повторного wrap
+        self._wrapped: bool = False  # защита от повторного wrap
 
     def wrap(self, source: Stream, ctx: Context) -> Stream:
         """
@@ -79,8 +81,7 @@ class AR1Noise(NoiseBase):
         """
         if self._wrapped:
             raise RuntimeError(
-                "AR1Noise.wrap already called; "
-                "create a new AR1Noise instance for a new stream"
+                "AR1Noise.wrap already called; create a new AR1Noise instance for a new stream"
             )
         self._wrapped = True
         return super().wrap(source, ctx)
@@ -102,8 +103,7 @@ class AR1Noise(NoiseBase):
         """
         if n < self._last_n:
             raise RuntimeError(
-                f"AR1Noise is forward-only: requested n={n}, "
-                f"but last computed was {self._last_n}"
+                f"AR1Noise is forward-only: requested n={n}, but last computed was {self._last_n}"
             )
 
         b = ctx.backend

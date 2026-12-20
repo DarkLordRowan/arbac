@@ -5,6 +5,7 @@ Levin/Weniger: https://dlmf.nist.gov/3.9#v, Eqs. 3.9.13-3.9.16.
 Richardson here assumes errors in successive powers of 4**(-n), as in
 shanks-university; this assumption is not appropriate for arbitrary series.
 """
+
 from math import comb
 from arbacc.core.accelerator import AcceleratorBase
 from arbacc.core.registry import register
@@ -12,7 +13,7 @@ from arbacc.core.stream import extend_partials, series_term
 
 
 def _partials(source, state, ctx, count):
-    return extend_partials(source,state.extra.get("partials",[]),ctx,count)
+    return extend_partials(source, state.extra.get("partials", []), ctx, count)
 
 
 def _det(matrix, ctx):
@@ -27,7 +28,9 @@ def _det(matrix, ctx):
                 pivot = i
         if b.sign(a[pivot][k], d) == 0:
             # An Arb ball containing zero is not necessarily exactly zero.
-            return ctx.number(0) if all(a[i][k] == ctx.number(0) for i in range(k,len(a))) else None
+            return (
+                ctx.number(0) if all(a[i][k] == ctx.number(0) for i in range(k, len(a))) else None
+            )
         if pivot != k:
             a[pivot], a[k] = a[k], a[pivot]
             result = b.neg(result, d)
@@ -51,73 +54,113 @@ class _FixedOrder(AcceleratorBase):
 
 @register("accelerators", "shanks")
 class Shanks(_FixedOrder):
+    """Шенкс. T=Hₖ₊₁(s)/Hₖ(Δ²s), где Hᵣ(u)=det(u[n+i+j]) для 0≤i,j<r."""
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'Weniger §§4.1–4.2; NIST DLMF 3.9.9–3.9.11', 'relation': 'literature_family', 'implementation_note': 'Hankel determinant Shanks transformation; independently see DLMF 3.9(iv).'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 20. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "NIST Digital Library of Mathematical Functions",
+        "url": "https://dlmf.nist.gov/3.9.E9",
+        "locator": "(3.9.9)–(3.9.10)",
+        "relation": "literature_family",
+        "implementation_note": "Hankel determinant Shanks transformation; independently see DLMF 3.9(iv).",
+    }
     name = display_name = "shanks"
 
     def required_input(self, state):
+        """Число исходных отсчётов, нужных для следующего шага. state — AlgoState с iteration ≥ 0."""
         return state.iteration + 2 * self.order + 1
 
     def step(self, source, state, ctx):
         # Scientific gate: preserve determinant formula, guard numerical rank.
+        """Вычислить следующий шаг. source — поток членов ряда или значений последовательности,
+        state — AlgoState до шага, ctx — арифметика и точность прогона.
+        """
         from arbacc.accelerators._shanks_rank_guard import shanks_guarded
+
         n, k = state.iteration, self.order
         s = _partials(source, state, ctx, self.required_input(state))
         estimate, achieved, status, reason = shanks_guarded(s, n, k, ctx, _det)
         result = state.with_estimate(estimate)
-        result.extra.update(partials=s, math_status=status,
-                            requested_order=k, achieved_order=achieved)
+        result.extra.update(
+            partials=s, math_status=status, requested_order=k, achieved_order=achieved
+        )
         if reason:
-            result.extra['math_warning'] = reason
+            result.extra["math_warning"] = reason
         return result
 
 
 @register("accelerators", "richardson")
 class Richardson(AcceleratorBase):
-    """Romberg-style extrapolation on a dyadic grid (error ratio 1/4)."""
+    """Таблица Ричардсона для отношения 1/4. На уровне j поправка к правой оценке равна
+    (s₁−s₀)/(4ʲ−1).
+    """
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Sidi, Practical Extrapolation Methods (2003)', 'url': 'https://doi.org/10.1017/CBO9780511546815', 'locator': 'ch. 1 (Richardson extrapolation)', 'relation': 'local_variant', 'implementation_note': 'Specialized Romberg-style error grid with ratio 1/4; not generic Richardson.'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 32. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "Sidi, Practical Extrapolation Methods (2003)",
+        "url": "https://doi.org/10.1017/CBO9780511546815",
+        "locator": "ch. 1 (Richardson extrapolation)",
+        "relation": "local_variant",
+        "implementation_note": "Specialized Romberg-style error grid with ratio 1/4; not generic Richardson.",
+    }
     name = display_name = "richardson"
     PARAM_SPEC = {}
 
     def required_input(self, state):
+        """Число исходных отсчётов, нужных для следующего шага. state — AlgoState с iteration ≥ 0."""
         return state.iteration + 1
 
     def step(self, source, state, ctx):
+        """Вычислить следующий шаг. source — поток членов ряда или значений последовательности,
+        state — AlgoState до шага, ctx — арифметика и точность прогона.
+        """
         b, d = ctx.backend, ctx.dps
         s = _partials(source, state, ctx, self.required_input(state))
-        row = s[:]
-        for order in range(1, len(s)):
-            factor = ctx.number(4**order)
-            row = [b.div(b.sub(b.mul(factor, row[i+1], d), row[i], d), ctx.number(4**order-1), d)
-                   for i in range(len(row)-1)]
-        result = state.with_estimate(row[0])
+        # Append the right diagonal. Each cell has the same two operands
+        # and the same rounding order as in the full triangular tableau.
+        prev = state.extra.get("richardson_diagonal", ())
+        if len(prev) != len(s) - 1:
+            prev = ()
+        for idx in range(len(prev), len(s)):
+            diag = [s[idx]]
+            for order, left in enumerate(prev, 1):
+                power = 4**order
+                num = b.sub(b.mul(ctx.number(power), diag[-1], d), left, d)
+                diag.append(b.div(num, ctx.number(power - 1), d))
+            prev = diag
+        result = state.with_estimate(prev[-1])
+        result.extra["math_status"] = "full_order" if len(s) > 1 else "identity_order_zero"
+        result.extra["richardson_diagonal"] = prev
         result.extra["partials"] = s
         return result
 
 
 @register("accelerators", "levin")
 class Levin(_FixedOrder):
-    """Levin transform with explicit beta and remainder estimates.
+    """Частное Левина Δᵏ(Ps/ω)/Δᵏ(P/ω), P(n)=(n+β)^(k−1). ω — оценка остатка.
+
+    Levin transform with explicit beta and remainder estimates.
 
     Weniger (1989), Sections 7.1 and 7.3:
     https://arxiv.org/pdf/math/0306302
     Default next-term remainder and beta=1 retain the original DLMF form.
     """
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Levin, Development of non-linear transformations for improving convergence of sequences, Int. J. Comput. Math. 3 (1973)', 'url': 'https://doi.org/10.1080/00207167308803075', 'locator': 'Levin family; remainder estimates', 'relation': 'literature_family', 'implementation_note': 'Current implementation has configurable remainder estimates and beta.'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 39. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "NIST Digital Library of Mathematical Functions",
+        "url": "https://dlmf.nist.gov/3.9.E13",
+        "locator": "(3.9.13)–(3.9.14)",
+        "relation": "literature_family",
+        "implementation_note": "Current implementation has configurable remainder estimates and beta.",
+    }
     name = display_name = "levin"
     PARAM_SPEC = {
         **_FixedOrder.PARAM_SPEC,
         "beta": {"type": "str", "default": "1", "short": "b"},
-        "remainder": {"type": "enum", "values": ["next", "t", "u", "v", "v_shift"],
-                      "default": "next", "short": "r"},
+        "remainder": {
+            "type": "enum",
+            "values": ["next", "t", "u", "v", "v_shift"],
+            "default": "next",
+            "short": "r",
+        },
     }
 
     def __init__(self, params=None):
@@ -127,25 +170,29 @@ class Levin(_FixedOrder):
             raise ValueError("Unknown remainder estimate")
 
     def beta(self, ctx):
+        """Прочитать и проверить сдвиг узлов в арифметике ctx."""
         value = ctx.number(self.params.get("beta", "1"))
         if not ctx.backend.is_finite(value, ctx.dps) or ctx.backend.sign(value, ctx.dps) <= 0:
             raise ValueError("beta must be finite and positive")
         return value
 
     def required_input(self, state):
+        """Число исходных отсчётов, нужных для следующего шага. state — AlgoState с iteration ≥ 0."""
         lookahead = {"next": 1, "t": 0, "u": 0, "v": 1, "v_shift": 2}[self.remainder]
         return state.iteration + self.order + 1 + (lookahead if self.order else 0)
 
     def weight(self, index, ctx):
+        """Вес в узле index ≥ 0. ctx определяет числовой тип и рабочую точность."""
         b, d = ctx.backend, ctx.dps
-        return b.pow(b.add(ctx.number(index), self.beta(ctx), d), ctx.number(self.order-1), d)
+        return b.pow(b.add(ctx.number(index), self.beta(ctx), d), ctx.number(self.order - 1), d)
 
     def inverse_remainder(self, source, index, ctx):
+        """Вычислить 1/ω для узла index ≥ 0 из потока source в контексте ctx."""
         b, d = ctx.backend, ctx.dps
         offset = int(self.remainder in ("next", "v_shift"))
-        a = series_term(source,index+offset,ctx)
+        a = series_term(source, index + offset, ctx)
         if self.remainder in ("v", "v_shift"):
-            following = series_term(source,index+offset+1,ctx)
+            following = series_term(source, index + offset + 1, ctx)
             product = b.mul(a, following, d)
             if b.sign(product, d) == 0:
                 return None
@@ -155,25 +202,28 @@ class Levin(_FixedOrder):
         return None if b.sign(a, d) == 0 else b.div(ctx.number(1), a, d)
 
     def step(self, source, state, ctx):
+        """Вычислить следующий шаг. source — поток членов ряда или значений последовательности,
+        state — AlgoState до шага, ctx — арифметика и точность прогона.
+        """
         b, d, n, k = ctx.backend, ctx.dps, state.iteration, self.order
         self.beta(ctx)
-        s = _partials(source, state, ctx, n+k+1)
+        s = _partials(source, state, ctx, n + k + 1)
         numerator, denominator = ctx.number(0), ctx.number(0)
-        estimate = s[n+k]
+        estimate = s[n + k]
         math_status = "fallback_uncomputed"
         if k == 0:
             estimate = s[n]
             math_status = "identity_order_zero"
         else:
-            for j in range(k+1):
-                inverse = self.inverse_remainder(source, n+j, ctx)
+            for j in range(k + 1):
+                inverse = self.inverse_remainder(source, n + j, ctx)
                 if inverse is None:
                     math_status = "fallback_invalid_remainder"
                     break
-                coefficient = b.mul(ctx.number((-1)**j * comb(k,j)), self.weight(n+j, ctx), d)
+                coefficient = b.mul(ctx.number((-1) ** j * comb(k, j)), self.weight(n + j, ctx), d)
                 weight = b.mul(coefficient, inverse, d)
                 denominator = b.add(denominator, weight, d)
-                numerator = b.add(numerator, b.mul(weight, s[n+j], d), d)
+                numerator = b.add(numerator, b.mul(weight, s[n + j], d), d)
             else:
                 if b.sign(denominator, d) != 0:
                     estimate = b.div(numerator, denominator, d)
@@ -188,36 +238,47 @@ class Levin(_FixedOrder):
 
 @register("accelerators", "weniger")
 class Weniger(Levin):
-    """Factorial-series transform with explicit remainder estimates, beta>0.
-
-    https://arxiv.org/pdf/math/0306302, Section 8.2.
+    """Взвешенное частное Δᵏ(Ps/ω)/Δᵏ(P/ω), P(n)=(n+β)_{k−1}. ω — оценка остатка. Индекс в фигурных
+    скобках обозначает растущий факториал.
     """
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989 dissertation; 2003 arXiv version)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 8.2', 'relation': 'literature_family', 'implementation_note': 'Factorial Levin-type transform; distinct parameter/remainder choices do not imply distinct methods.'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 55. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "NIST Digital Library of Mathematical Functions",
+        "url": "https://dlmf.nist.gov/3.9.E16",
+        "locator": "(3.9.16)",
+        "relation": "literature_family",
+        "implementation_note": "Factorial Levin-type transform; distinct parameter/remainder choices do not imply distinct methods.",
+    }
     name = display_name = "weniger"
 
     def weight(self, index, ctx):
+        """Вес в узле index ≥ 0. ctx определяет числовой тип и рабочую точность."""
         b, d, value = ctx.backend, ctx.dps, ctx.number(1)
         start = b.add(ctx.number(index), self.beta(ctx), d)
-        for j in range(self.order-1):
+        for j in range(self.order - 1):
             value = b.mul(value, b.add(start, ctx.number(j), d), d)
         return value
 
 
 @register("accelerators", "drummond")
 class Drummond(Levin):
-    """Finite differences of s_n/omega_n and 1/omega_n.
+    """Преобразование Драммонда. T=Δᵏ(s/ω)/Δᵏ(1/ω), ω — оценка остатка.
+
+    Finite differences of s_n/omega_n and 1/omega_n.
 
     https://arxiv.org/pdf/math/0306302, Eqs. (9.5-3)-(9.5-4).
     The default remainder is a_(n+1); select t for Drummond's a_n variant.
     """
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989/2003)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'section 9.5 (Drummond transformation)', 'relation': 'literature_family', 'implementation_note': 'Difference-quotient scheme with configurable remainder choice.'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 70. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "E. J. Weniger. Nonlinear Sequence Transformations for the Acceleration of Convergence and the Summation of Divergent Series. Computer Physics Reports 10 (1989), 189–371",
+        "url": "https://arxiv.org/pdf/math/0306302#page=74",
+        "locator": "section 9.5 (Drummond transformation), PDF с. 74–75",
+        "relation": "literature_family",
+        "implementation_note": "Difference-quotient scheme with configurable remainder choice.",
+    }
     name = display_name = "drummond"
 
     def weight(self, index, ctx):
+        """Вес в узле index ≥ 0. ctx определяет числовой тип и рабочую точность."""
         return ctx.number(1)

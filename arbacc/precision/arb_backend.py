@@ -27,9 +27,7 @@ from typing import Any
 try:
     from flint import arb, ctx as flint_ctx
 except ImportError as e:
-    raise ImportError(
-        "python-flint не установлен. Установи: pip install python-flint"
-    ) from e
+    raise ImportError("python-flint не установлен. Установи: pip install python-flint") from e
 
 from arbacc.precision.base import PrecisionBackend, register_backend
 
@@ -75,6 +73,7 @@ class ArbBackend(PrecisionBackend):
             return s
         except ValueError:
             import re
+
             m = re.search(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", s)
             return m.group(0) if m else "0"
 
@@ -96,10 +95,13 @@ class ArbBackend(PrecisionBackend):
         # mpmath.mpf — специальная обработка.
         try:
             import mpmath as _mp
+
             if isinstance(value, _mp.mpf):
                 with _mp.workdps(max(dps, 30) + 10):
                     s = _mp.nstr(
-                        value, max(dps, 30) + 10, strip_zeros=False,
+                        value,
+                        max(dps, 30) + 10,
+                        strip_zeros=False,
                     )
                 return arb(s)
         except ImportError:
@@ -262,32 +264,32 @@ class ArbBackend(PrecisionBackend):
 
     def bessel_j(self, alpha, x, dps):
         flint_ctx.prec = self._bits(dps)
-        return self._to_arb(x,dps).bessel_j(self._to_arb(alpha,dps))
+        return self._to_arb(x, dps).bessel_j(self._to_arb(alpha, dps))
 
     def gamma_lower(self, alpha, x, dps):
         flint_ctx.prec = self._bits(dps)
-        return self._to_arb(x,dps).gamma_lower(self._to_arb(alpha,dps))
+        return self._to_arb(x, dps).gamma_lower(self._to_arb(alpha, dps))
 
     def lambertw(self, x, dps):
         flint_ctx.prec = self._bits(dps)
-        return self._to_arb(x,dps).lambertw()
+        return self._to_arb(x, dps).lambertw()
 
     def ellipk(self, m, dps):
         flint_ctx.prec = self._bits(dps)
-        return arb.pi()/2*self._to_arb(m,dps).hypgeom_2f1(arb(1)/2,arb(1)/2,1)
+        return arb.pi() / 2 * self._to_arb(m, dps).hypgeom_2f1(arb(1) / 2, arb(1) / 2, 1)
 
     def ellipe(self, m, dps):
         flint_ctx.prec = self._bits(dps)
-        return arb.pi()/2*self._to_arb(m,dps).hypgeom_2f1(-arb(1)/2,arb(1)/2,1)
+        return arb.pi() / 2 * self._to_arb(m, dps).hypgeom_2f1(-arb(1) / 2, arb(1) / 2, 1)
 
     def legendre(self, n, x, dps):
         flint_ctx.prec = self._bits(dps)
-        return self._to_arb(x,dps).legendre_p(n)
+        return self._to_arb(x, dps).legendre_p(n)
 
-    def with_error(self,value,error,dps):
+    def with_error(self, value, error, dps):
         """Attach an absolute error bound when supported by the backend."""
         flint_ctx.prec = self._bits(dps)
-        return self._to_arb(value,dps) + arb(0,self._to_arb(error,dps))
+        return self._to_arb(value, dps) + arb(0, self._to_arb(error, dps))
 
     def is_finite(self, x, dps):
         flint_ctx.prec = self._bits(dps)
@@ -360,8 +362,7 @@ class ArbBackend(PrecisionBackend):
         except Exception:
             return dps
         s2 = self._extract_center(str(log10_val))
-        if not s2 or s2.lower() in ("nan", "inf", "-inf",
-                                    "infinity", "-infinity"):
+        if not s2 or s2.lower() in ("nan", "inf", "-inf", "infinity", "-infinity"):
             return dps
         try:
             log10_f = float(s2)
@@ -374,7 +375,10 @@ class ArbBackend(PrecisionBackend):
     #: Какое поле arb извлекать при to_str.
     #: Хранится как instance-состояние (default = mid).
     SUPPORTED_ROUNDING = (
-        "nearest", "floor", "ceiling", "rad",
+        "nearest",
+        "floor",
+        "ceiling",
+        "rad",
     )
 
     def __init__(self) -> None:
@@ -401,7 +405,6 @@ class ArbBackend(PrecisionBackend):
         }
         if mode not in mapping:
             raise ValueError(
-                f"arb: rounding mode {mode!r} not supported. "
-                f"Available: {list(mapping)}"
+                f"arb: rounding mode {mode!r} not supported. Available: {list(mapping)}"
             )
-        self._extract = mapping[mode]    
+        self._extract = mapping[mode]

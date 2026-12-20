@@ -23,12 +23,14 @@ def test_envelope_detects_plateau(env_name, ctx):
             v = 1.0
         vals.append(ctx.number(str(v)))
 
-    env = Cls(params={
-        "window": 11,
-        "detrend_window": 11,
-        "threshold": 0.3,
-        "min_history": 20,
-    })
+    env = Cls(
+        params={
+            "window": 11,
+            "detrend_window": 11,
+            "threshold": 0.3,
+            "min_history": 20,
+        }
+    )
     for v in vals:
         env.push(v)
 

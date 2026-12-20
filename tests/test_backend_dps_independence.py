@@ -13,7 +13,9 @@ from arbacc.core import Context
 from arbacc.precision import get_backend, list_backends
 
 
-@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
+@pytest.mark.parametrize(
+    "backend_name", [b for b in list_backends() if b not in ("float64", "binary32")]
+)
 @pytest.mark.parametrize("dps", [20, 50, 100])
 def test_backend_respects_dps(backend_name, dps):
     """Backend даёт цифры в соответствии с dps Context'а."""
@@ -24,6 +26,7 @@ def test_backend_respects_dps(backend_name, dps):
     # что Context не полагается на глобальное состояние.
     try:
         import mpmath as mp
+
         original_dps = mp.mp.dps
         mp.mp.dps = 15
     except ImportError:
@@ -38,23 +41,19 @@ def test_backend_respects_dps(backend_name, dps):
     x = ctx.number(a_str)
     y = ctx.number(b_str)
     d = b.digits_of(x, y, dps)
-    assert d >= dps - 5, (
-        f"{backend_name} dps={dps}: только {d} цифр "
-        f"(ожидалось ≥ {dps - 5})"
-    )
+    assert d >= dps - 5, f"{backend_name} dps={dps}: только {d} цифр (ожидалось ≥ {dps - 5})"
     try:
         if original_dps is not None:
             mp.mp.dps = original_dps
     except Exception:
         pass
 
-    assert d >= dps - 5, (
-        f"{backend_name} dps={dps}: только {d} цифр "
-        f"(ожидалось ≥ {dps - 5})"
-    )    
+    assert d >= dps - 5, f"{backend_name} dps={dps}: только {d} цифр (ожидалось ≥ {dps - 5})"
 
 
-@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
+@pytest.mark.parametrize(
+    "backend_name", [b for b in list_backends() if b not in ("float64", "binary32")]
+)
 def test_context_activation_survives_switch(backend_name):
     """Переключение dps туда-обратно не ломает точность."""
     b = get_backend(backend_name)
@@ -69,7 +68,9 @@ def test_context_activation_survives_switch(backend_name):
     assert d >= 10, f"{backend_name}: после switch только {d} цифр"
 
 
-@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
+@pytest.mark.parametrize(
+    "backend_name", [b for b in list_backends() if b not in ("float64", "binary32")]
+)
 def test_two_contexts_same_dps(backend_name):
     """Два Context'а с одинаковым dps не мешают друг другу."""
     b = get_backend(backend_name)

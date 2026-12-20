@@ -24,9 +24,7 @@ def test_accel_on_noisy_zeta3(accel, sigma, ctx):
     MaxIterCls = get("stopping", "max_iter")
 
     N = 100
-    exact = ctx.number(
-        "1.2020569031595942853997381615114499907649862923404988817923412"
-    )
+    exact = ctx.number("1.2020569031595942853997381615114499907649862923404988817923412")
     b = ctx.backend
 
     def _make_stream():
@@ -34,7 +32,8 @@ def test_accel_on_noisy_zeta3(accel, sigma, ctx):
         if sigma != "0":
             NoiseCls = get("noise", "gaussian")
             s = NoiseCls(
-                params={"sigma": sigma, "mode": "absolute"}, seed=42,
+                params={"sigma": sigma, "mode": "absolute"},
+                seed=42,
             ).wrap(s, ctx)
         return s
 
@@ -61,6 +60,5 @@ def test_accel_on_noisy_zeta3(accel, sigma, ctx):
     # Это «сходимость», а не «обязательно больше» — на линейно
     # сходящихся рядах Aitken лишь немного лучше сырого.
     assert d_acc >= d_raw - 1, (
-        f"{accel}, sigma={sigma}: акселератор {d_acc} цифр, "
-        f"сырой ряд {d_raw} цифр"
+        f"{accel}, sigma={sigma}: акселератор {d_acc} цифр, сырой ряд {d_raw} цифр"
     )

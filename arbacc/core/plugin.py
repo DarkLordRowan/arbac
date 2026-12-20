@@ -118,9 +118,7 @@ class PluginBase(ABC):
         Возвращает:
             {param: default}.
         """
-        return {k: s["default"]
-                for k, s in cls.param_spec().items()
-                if "default" in s}
+        return {k: s["default"] for k, s in cls.param_spec().items() if "default" in s}
 
     @classmethod
     def required_params(cls) -> set:
@@ -150,9 +148,7 @@ class PluginBase(ABC):
         errors = []
         missing = cls.required_params() - set(params.keys())
         if missing:
-            errors.append(
-                f"{cls.name}: missing required params: {sorted(missing)}"
-            )
+            errors.append(f"{cls.name}: missing required params: {sorted(missing)}")
         return errors
 
     # ------------------------------------------------------------------

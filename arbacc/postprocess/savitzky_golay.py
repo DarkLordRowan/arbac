@@ -14,8 +14,6 @@
     конвертируем в числа backend'а через ctx.number. Никаких
     прямых import'ов mpmath/arb — фильтр полностью backend-agnostic.
 
-Как расширять:
-    Если понадобится другой фильтр этого семейства — новый класс.
 """
 
 from __future__ import annotations
@@ -74,21 +72,13 @@ def _solve_weights_rational(window: int, order: int) -> list[Fraction]:
     m = order + 1
 
     # A: (window × m), A[i][j] = (i - half)^j.
-    A = [[Fraction((i - half) ** j) for j in range(m)]
-         for i in range(window)]
+    A = [[Fraction((i - half) ** j) for j in range(m)] for i in range(window)]
 
     # AtA: (m × m).
-    AtA = [
-        [sum(A[i][r] * A[i][c] for i in range(window))
-         for c in range(m)]
-        for r in range(m)
-    ]
+    AtA = [[sum(A[i][r] * A[i][c] for i in range(window)) for c in range(m)] for r in range(m)]
     det = _det(AtA)
     if det == 0:
-        raise ValueError(
-            f"singular normal-equations matrix for "
-            f"window={window}, order={order}"
-        )
+        raise ValueError(f"singular normal-equations matrix for window={window}, order={order}")
 
     # Первая строка (AtA)^-1 * A^T. По Крамеру: для каждого k
     # заменяем строку 0 на A^T[k][*] = [A[k][0], ..., A[k][order]].
@@ -103,7 +93,13 @@ def _solve_weights_rational(window: int, order: int) -> list[Fraction]:
 
 @register("postprocess", "savitzky_golay")
 class SavitzkyGolay(PostprocessorBase):
-    """Фильтр Савицкого–Голея."""
+    """Сглаживание Савицкого — Голея. В окне w=2h+1 минимизируем Σⱼ(xᵢ₊ⱼ−P(j))², возвращаем P(0).
+    Требуется нечётное w≥3 и 0≤order≤w−2.
+
+    A. Savitzky, M. J. E. Golay. Smoothing and Differentiation of Data by Simplified Least
+    Squares Procedures. Anal. Chem. 36 (1964), с. 1627–1639.
+    https://doi.org/10.1021/ac60214a047
+    """
 
     name = "savitzky_golay"
     display_name = "sg"
@@ -144,13 +140,9 @@ class SavitzkyGolay(PostprocessorBase):
         b = ctx.backend
 
         if window < 3 or window % 2 == 0:
-            raise ValueError(
-                f"SG window must be odd and >= 3, got {window}"
-            )
+            raise ValueError(f"SG window must be odd and >= 3, got {window}")
         if order < 0 or order >= window - 1:
-            raise ValueError(
-                f"SG order must be in [0, window-2], got {order}"
-            )
+            raise ValueError(f"SG order must be in [0, window-2], got {order}")
 
         n = len(estimates)
         if n < window:

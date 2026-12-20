@@ -30,8 +30,7 @@ def test_rounding_default_is_nearest():
     plan = build_plan(cfg)
     task = plan["accel"][0]
     # Нет в конфиге — нет в precision. execute подставит "nearest".
-    assert "rounding" not in task["precision"] or \
-           task["precision"]["rounding"] == "nearest"
+    assert "rounding" not in task["precision"] or task["precision"]["rounding"] == "nearest"
 
 
 def test_rounding_affects_input_hash():
@@ -41,10 +40,8 @@ def test_rounding_affects_input_hash():
         "noise": [],
         "accelerators": [{"type": "aitken_delta2", "params": {}}],
     }
-    cfg_n = {**base, "precision": {"backend": "mpmath", "dps": 30,
-                                    "rounding": "nearest"}}
-    cfg_f = {**base, "precision": {"backend": "mpmath", "dps": 30,
-                                    "rounding": "floor"}}
+    cfg_n = {**base, "precision": {"backend": "mpmath", "dps": 30, "rounding": "nearest"}}
+    cfg_f = {**base, "precision": {"backend": "mpmath", "dps": 30, "rounding": "floor"}}
     plan_n = build_plan(cfg_n)
     plan_f = build_plan(cfg_f)
     h_n = build_input_payload(plan_n["accel"][0])

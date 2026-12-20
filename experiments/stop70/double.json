@@ -1,7 +1,0 @@
-{
-  "budget": 100, "jump_window": 7, "jump_factor": 8,
-  "atol": "1e-8", "rtol": "1e-8",
-  "band": {"window": 11, "detrend_window": 7, "min_history": 22, "confirm": 3},
-  "methods": {"original": {}, "aitken_delta2": {}, "shanks": {"order": 2}, "levin": {"order": 2, "remainder": "next"}, "bdg": {"order": 1}, "theta_mesh": {"order": 1}, "weniger_b": {"order": 1}},
-  "policies": [["budget","raw"], ["digits_stable","raw"], ["emd","raw"], ["hilbert","raw"], ["range_band","raw"], ["quantile_band","raw"], ["range_band","median3"], ["range_band","mean3"]]
-}

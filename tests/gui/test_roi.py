@@ -9,6 +9,7 @@ import pytest
 @pytest.fixture
 def overview(qapp):
     from gui.view_mode.tabs import OverviewTab
+
     tab = OverviewTab()
     yield tab
     tab.deleteLater()
@@ -68,7 +69,7 @@ def test_roi_auto_resets(overview, qapp):
 def test_roi_invalid_range_ignored(overview, qapp):
     """x_max <= x_min — не применяется."""
     overview._roi_x_min.setValue(50.0)
-    overview._roi_x_max.setValue(10.0)   # меньше min
+    overview._roi_x_max.setValue(10.0)  # меньше min
     qapp.processEvents()
     # Ничего не должно сломаться, диапазон не применился.
     assert True

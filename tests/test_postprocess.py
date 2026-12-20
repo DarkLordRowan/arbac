@@ -12,9 +12,9 @@ from arbacc.core import get
 def estimates(ctx):
     """Траектория оценок — имитация итераций акселератора."""
     b = ctx.backend
-    return [b.add(ctx.number("1.0"),
-                  b.div(ctx.number(i), ctx.number(1000), 50), 50)
-            for i in range(50)]
+    return [
+        b.add(ctx.number("1.0"), b.div(ctx.number(i), ctx.number(1000), 50), 50) for i in range(50)
+    ]
 
 
 @pytest.mark.parametrize("window", [3, 5, 7])

@@ -32,10 +32,16 @@ from PyQt6.QtCore import Qt
 
 from gui.view_mode.data_loader import AccelData, iteration_n_used_map  # ARBAC_GUI_M_AXIS_V4
 from gui.view_mode.tabs._base_plot import (
-    BasePlotTab, _to_symlog, _from_symlog,
+    BasePlotTab,
+    _to_symlog,
+    _from_symlog,
 )
 from gui.view_mode.tabs._palette import (
-    COLORS, series_label, accel_label, envelope_label, residual_prefix,
+    COLORS,
+    series_label,
+    accel_label,
+    envelope_label,
+    residual_prefix,
 )
 
 
@@ -55,14 +61,17 @@ class ResidualTab(BasePlotTab):
         self._apply_scale(self.Y_MODES[0])
 
     def _build_layer_checkboxes(self, layout) -> None:
-        self._add_checkbox(layout, "abs", "|·|", default=True,
-                           tooltip="abs(diff) перед symlog/linear")
+        self._add_checkbox(
+            layout, "abs", "|·|", default=True, tooltip="abs(diff) перед symlog/linear"
+        )
         self._add_checkbox(layout, "stops", "Stop", default=True)
         self._add_checkbox(layout, "envs", "Envelopes", default=True)
-        self._add_checkbox(layout, "helper_double", "double", default=False,
-                           tooltip="Линия 1e-16 (предел double)")
-        self._add_checkbox(layout, "helper_dps", "dps", default=False,
-                           tooltip="Линия заявленной точности")
+        self._add_checkbox(
+            layout, "helper_double", "double", default=False, tooltip="Линия 1e-16 (предел double)"
+        )
+        self._add_checkbox(
+            layout, "helper_dps", "dps", default=False, tooltip="Линия заявленной точности"
+        )
 
     # ------------------------------------------------------------------
     # linthresh — адаптивно от dps
@@ -166,15 +175,23 @@ class ResidualTab(BasePlotTab):
             backend_name = raw.get("backend", "mpmath")
             dps = int(raw.get("dps", 30))
             rx, ry = self._compute_raw(
-                raw, mode, use_abs, backend_name, dps,
+                raw,
+                mode,
+                use_abs,
+                backend_name,
+                dps,
             )
             if not rx:
                 continue
             color = COLORS[(i + 6) % len(COLORS)]
             label = residual_prefix(series_label(raw.get("label", "raw")))
             self._add_line(
-                label=label, xs=rx, ys=ry,
-                color=color, width=1, style=Qt.PenStyle.DashLine,
+                label=label,
+                xs=rx,
+                ys=ry,
+                color=color,
+                width=1,
+                style=Qt.PenStyle.DashLine,
             )
             all_xs.extend(rx)
             any_plotted = True
@@ -196,21 +213,31 @@ class ResidualTab(BasePlotTab):
                 backend_used = backend_name
 
             xs_iter, ys_iter = self._compute_data(
-                data, mode, use_abs, backend_name, dps,
+                data,
+                mode,
+                use_abs,
+                backend_name,
+                dps,
             )
             if xs_iter:
                 label = residual_prefix(accel_label(data))
                 self._add_line(
-                    label=label, xs=xs_iter, ys=ys_iter,
-                    color=color, width=2,
+                    label=label,
+                    xs=xs_iter,
+                    ys=ys_iter,
+                    color=color,
+                    width=2,
                 )
                 all_xs.extend(xs_iter)
                 any_plotted = True
 
                 if show_stops:
                     self._add_marker(
-                        x=xs_iter[-1], y=ys_iter[-1],
-                        color=color, symbol="o", size=12,
+                        x=xs_iter[-1],
+                        y=ys_iter[-1],
+                        color=color,
+                        symbol="o",
+                        size=12,
                         tooltip=(
                             f"STOP: {accel_label(data)}\n"
                             f"m={xs_iter[-1]} (взято исходных членов), итог n_used={data.n_used}\n"
@@ -220,7 +247,12 @@ class ResidualTab(BasePlotTab):
 
             if show_envs:
                 rx_e = self._draw_envelopes(
-                    data, color, mode, use_abs, backend_name, dps,
+                    data,
+                    color,
+                    mode,
+                    use_abs,
+                    backend_name,
+                    dps,
                 )
                 if rx_e:
                     all_xs.extend(rx_e)
@@ -237,26 +269,31 @@ class ResidualTab(BasePlotTab):
                 y = 1e-16
                 if math.isfinite(y) and y > 0:
                     self._add_hline(
-                        label="double (1e-16)", y=y,
-                        x_min=x_min, x_max=x_max,
-                        color="#888888", style=Qt.PenStyle.DotLine,
+                        label="double (1e-16)",
+                        y=y,
+                        x_min=x_min,
+                        x_max=x_max,
+                        color="#888888",
+                        style=Qt.PenStyle.DotLine,
                     )
             if show_help_dps and dps_set:
                 dps = min(dps_set)
                 y = 10.0 ** (-dps)
                 if math.isfinite(y) and y > 0:
                     self._add_hline(
-                        label=f"заявлено 1e-{dps}", y=y,
-                        x_min=x_min, x_max=x_max,
-                        color="#f0c674", style=Qt.PenStyle.DotLine,
+                        label=f"заявлено 1e-{dps}",
+                        y=y,
+                        x_min=x_min,
+                        x_max=x_max,
+                        color="#f0c674",
+                        style=Qt.PenStyle.DotLine,
                     )
 
         n_accel = sum(1 for t in self._tasks if t.exact_sum)
         n_raw = sum(1 for r in self._raw_series if r.get("exact_sum"))
         abs_mark = " |·|" if use_abs else ""
         self._header.setText(
-            f"Residual [{mode}{abs_mark}]: accel={n_accel}, "
-            f"raw={n_raw}, backend={backend_used}"
+            f"Residual [{mode}{abs_mark}]: accel={n_accel}, raw={n_raw}, backend={backend_used}"
         )
 
     # ------------------------------------------------------------------
@@ -267,6 +304,7 @@ class ResidualTab(BasePlotTab):
         try:
             from arbacc.precision import get_backend
             from arbacc.core.context import Context
+
             return Context(backend=get_backend(backend_name), dps=dps)
         except Exception:
             return None
@@ -331,8 +369,7 @@ class ResidualTab(BasePlotTab):
         xs, ys = [], []
         for k, v in zip(raw.get("xs", []), raw.get("ys", [])):
             try:
-                est = ctx.backend.from_str(str(v), dps) \
-                    if isinstance(v, str) else ctx.number(v)
+                est = ctx.backend.from_str(str(v), dps) if isinstance(v, str) else ctx.number(v)
                 y = self._compute_y(ctx, est, exact, dps, mode, use_abs)
             except Exception:
                 continue
@@ -343,7 +380,13 @@ class ResidualTab(BasePlotTab):
         return xs, ys
 
     def _draw_envelopes(
-        self, data, color, mode, use_abs, backend_name, dps,
+        self,
+        data,
+        color,
+        mode,
+        use_abs,
+        backend_name,
+        dps,
     ):
         if data.exact_sum is None:
             return []
@@ -374,26 +417,44 @@ class ResidualTab(BasePlotTab):
 
             n = min(len(upper), len(idxs))
             rx_u, ry_u = self._env_tf(
-                ctx, exact, dps, mapped_idxs[:n], upper[:n], mode, use_abs,
+                ctx,
+                exact,
+                dps,
+                mapped_idxs[:n],
+                upper[:n],
+                mode,
+                use_abs,
             )
             if rx_u:
                 self._add_line(
                     label=residual_prefix(f"{env_label} (upper)"),
-                    xs=rx_u, ys=ry_u,
-                    color=color, width=1, style=Qt.PenStyle.DotLine,
+                    xs=rx_u,
+                    ys=ry_u,
+                    color=color,
+                    width=1,
+                    style=Qt.PenStyle.DotLine,
                 )
                 all_rx.extend(rx_u)
 
             if lower:
                 n = min(len(lower), len(idxs))
                 rx_l, ry_l = self._env_tf(
-                    ctx, exact, dps, mapped_idxs[:n], lower[:n], mode, use_abs,
+                    ctx,
+                    exact,
+                    dps,
+                    mapped_idxs[:n],
+                    lower[:n],
+                    mode,
+                    use_abs,
                 )
                 if rx_l:
                     self._add_line(
                         label=residual_prefix(f"{env_label} (lower)"),
-                        xs=rx_l, ys=ry_l,
-                        color=color, width=1, style=Qt.PenStyle.DotLine,
+                        xs=rx_l,
+                        ys=ry_l,
+                        color=color,
+                        width=1,
+                        style=Qt.PenStyle.DotLine,
                     )
                     all_rx.extend(rx_l)
         return all_rx

@@ -1,4 +1,5 @@
 """Вкладки View-режима."""
+
 from gui.view_mode.tabs.overview import OverviewTab
 from gui.view_mode.tabs.residual import ResidualTab
 from gui.view_mode.tabs.tables import TablesTab

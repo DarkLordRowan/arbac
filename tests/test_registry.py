@@ -8,8 +8,7 @@ import pytest
 from arbacc.core import get, list_registered
 
 
-ALL_KINDS = ["series", "noise", "accelerators",
-             "stopping", "postprocess", "envelopes"]
+ALL_KINDS = ["series", "noise", "accelerators", "stopping", "postprocess", "envelopes"]
 
 
 def _all_plugins():
@@ -35,15 +34,12 @@ def test_param_spec_valid(kind, name, Cls):
     spec = Cls.param_spec()
     assert isinstance(spec, dict), f"{kind}/{name}: PARAM_SPEC не dict"
     for pname, pspec in spec.items():
-        assert isinstance(pspec, dict), \
-            f"{kind}/{name}.{pname}: spec не dict"
+        assert isinstance(pspec, dict), f"{kind}/{name}.{pname}: spec не dict"
         t = pspec.get("type")
         if t == "enum":
-            assert pspec.get("values"), \
-                f"{kind}/{name}.{pname}: enum без values"
+            assert pspec.get("values"), f"{kind}/{name}.{pname}: enum без values"
         if "min" in pspec and "max" in pspec:
-            assert pspec["min"] <= pspec["max"], \
-                f"{kind}/{name}.{pname}: min > max"
+            assert pspec["min"] <= pspec["max"], f"{kind}/{name}.{pname}: min > max"
 
 
 @pytest.mark.parametrize("kind,name,Cls", _all_plugins())
@@ -56,8 +52,7 @@ def test_default_params_satisfy_required(kind, name, Cls):
     defaults = Cls.default_params()
     required = Cls.required_params()
     missing = required - set(defaults.keys())
-    assert not missing, \
-        f"{kind}/{name}: required {missing} не покрыты defaults"
+    assert not missing, f"{kind}/{name}: required {missing} не покрыты defaults"
 
 
 @pytest.mark.parametrize("kind,name,Cls", _all_plugins())

@@ -27,8 +27,15 @@ from pathlib import Path
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QMessageBox, QSplitter, QLabel, QStackedWidget,
+    QMainWindow,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QMessageBox,
+    QSplitter,
+    QLabel,
+    QStackedWidget,
 )
 
 from arbacc.cli import build_plan
@@ -99,9 +106,7 @@ class Workspace:
 
         # Подключения.
         self._left_edit.changed.connect(self._on_config_changed)
-        self._left_analysis.task_selected.connect(
-            self._on_analysis_task_selected
-        )
+        self._left_analysis.task_selected.connect(self._on_analysis_task_selected)
         self._right.json_view.user_edited.connect(self._on_json_edited)
 
         # Начальный конфиг.
@@ -130,8 +135,7 @@ class Workspace:
         self._btn_visualise = QPushButton("Visualise")
         self._btn_visualise.setCheckable(True)
         self._btn_visualise.setStyleSheet(
-            "QPushButton:checked { background-color: #4a90e2; color: white; "
-            "font-weight: bold; }"
+            "QPushButton:checked { background-color: #4a90e2; color: white; font-weight: bold; }"
         )
 
         self._btn_run = QPushButton("Run")
@@ -139,11 +143,12 @@ class Workspace:
         # Поле N — сколько шагов считать в Visualise.
         from PyQt6.QtWidgets import QSpinBox
         from arbacc.settings import PREVIEW_MAX_N
+
         self._spin_n = QSpinBox()
         self._spin_n.setRange(1, 10_000_000)
         self._spin_n.setValue(PREVIEW_MAX_N)
         self._spin_n.setMaximumWidth(100)
-        self._spin_n.setKeyboardTracking(False)   # эмитит только на Enter/blur
+        self._spin_n.setKeyboardTracking(False)  # эмитит только на Enter/blur
         self._spin_n.setToolTip(
             "N: сколько членов ряда считать в Visualise.\n"
             "Больше — точнее, но дольше.\n"
@@ -151,23 +156,25 @@ class Workspace:
         )
         self._spin_n.valueChanged.connect(self._on_config_changed)
 
-
         self._btn_analysis = QPushButton("Analysis")
         self._btn_analysis.setCheckable(True)
 
         self._btn_clear_cache = QPushButton("Clear cache")
-        self._btn_clear_cache.setToolTip(
-            "Удалить кэш предпросмотра (%TEMP%/arbacc_preview_cache)"
-        )
+        self._btn_clear_cache.setToolTip("Удалить кэш предпросмотра (%TEMP%/arbacc_preview_cache)")
 
-        for b in (self._btn_open, self._btn_save, self._btn_save_as,
-                  self._btn_validate, self._btn_plan):
+        for b in (
+            self._btn_open,
+            self._btn_save,
+            self._btn_save_as,
+            self._btn_validate,
+            self._btn_plan,
+        ):
             bar.addWidget(b)
         bar.addSpacing(20)
         bar.addWidget(self._btn_visualise)
         bar.addWidget(self._btn_run)
         bar.addWidget(QLabel("N:"))
-        bar.addWidget(self._spin_n)        
+        bar.addWidget(self._spin_n)
         bar.addSpacing(20)
         bar.addWidget(self._btn_clear_cache)
         bar.addSpacing(20)
@@ -252,9 +259,7 @@ class Workspace:
                 json.dumps(config, ensure_ascii=False, indent=2, default=str),
                 encoding="utf-8",
             )
-            self._status.setText(
-                f"Сохранено в {self.state.current_config_path}"
-            )
+            self._status.setText(f"Сохранено в {self.state.current_config_path}")
         except Exception as e:
             self._log.exception("ошибка сохранения конфига")
             QMessageBox.critical(self.window, "Save error", str(e))
@@ -262,9 +267,7 @@ class Workspace:
     def _on_save_as(self):
         """Сохранить как."""
         config = self._left_edit.to_config()
-        path = save_config_dialog(
-            self.window, config, self.state.current_config_path
-        )
+        path = save_config_dialog(self.window, config, self.state.current_config_path)
         if path:
             self.state.current_config_path = path
             self._status.setText(f"Сохранено в {path}")
@@ -275,23 +278,21 @@ class Workspace:
         try:
             plan = build_plan(config)
         except Exception as e:
-            QMessageBox.critical(
-                self.window, "Invalid", f"{type(e).__name__}: {e}"
-            )
+            QMessageBox.critical(self.window, "Invalid", f"{type(e).__name__}: {e}")
             return
         errs = plan.get("errors", [])
         self._left_edit.highlight_errors(errs)
         if errs:
             QMessageBox.warning(
-                self.window, "Validation errors",
+                self.window,
+                "Validation errors",
                 "\n".join(errs[:30]) + ("\n…" if len(errs) > 30 else ""),
             )
             return
         QMessageBox.information(
-            self.window, "Valid",
-            f"Конфиг валиден.\n"
-            f"Accel задач: {len(plan['accel'])}\n"
-            f"Post задач:  {len(plan['post'])}",
+            self.window,
+            "Valid",
+            f"Конфиг валиден.\nAccel задач: {len(plan['accel'])}\nPost задач:  {len(plan['post'])}",
         )
 
     def _on_plan(self):
@@ -349,13 +350,16 @@ class Workspace:
         config = self._left_edit.to_config()
 
         from arbacc.settings import (
-            PREVIEW_MAX_TASKS, PREVIEW_MAX_DPS, PREVIEW_BACKEND,
+            PREVIEW_MAX_TASKS,
+            PREVIEW_MAX_DPS,
+            PREVIEW_BACKEND,
         )
 
         user_n = int(self._spin_n.value())
 
         if PREVIEW_BACKEND:
             from arbacc.precision import list_backends
+
             prec = config.get("precision", {})
             if isinstance(prec, dict):
                 cur = prec.get("backend")
@@ -405,9 +409,10 @@ class Workspace:
 
         # Ряд идёт РОВНО до N_user.
         from gui.view_mode.data_loader import build_raw_preview
+
         raw = build_raw_preview(config, max_n=user_n)
         self._last_raw = raw
-        # RUMP_GUI_RAW_PREVIEW_FIX_V3: surface numerical failures in the UI.
+        # surface numerical failures in the UI.
         raw_errors = [str(r["preview_error"]) for r in raw if r.get("preview_error")]
         for error in raw_errors:
             self._log.warning("Raw preview truncated: %s", error)
@@ -415,15 +420,17 @@ class Workspace:
         raw_points_total = sum(len(r.get("xs", [])) for r in raw)
         self._log.info(
             "Preview start: N=%d, raw_series=%d, raw_points=%d",
-            user_n, len(raw), raw_points_total,
+            user_n,
+            len(raw),
+            raw_points_total,
         )
 
         if not plan["accel"]:
             self.state.preview_data = []
             self._right.show_data_list([], raw_series=raw)
             self._status.setText(
-                f"Preview: {len(raw)} raw (N={user_n}, без accel)" +
-                (" | NUMERICAL ERROR: " + raw_errors[0][:150] if raw_errors else "")
+                f"Preview: {len(raw)} raw (N={user_n}, без accel)"
+                + (" | NUMERICAL ERROR: " + raw_errors[0][:150] if raw_errors else "")
             )
             return
 
@@ -431,7 +438,8 @@ class Workspace:
         gen = self._preview_gen
 
         worker = PreviewWorker(
-            plan, generation=gen,
+            plan,
+            generation=gen,
             max_n=user_n,
             max_tasks=PREVIEW_MAX_TASKS,
             max_dps=PREVIEW_MAX_DPS,
@@ -445,8 +453,11 @@ class Workspace:
 
     def _on_preview_progress(
         self,
-        done: int, total: int, task_id: str,
-        elapsed: float, eta: float,
+        done: int,
+        total: int,
+        task_id: str,
+        elapsed: float,
+        eta: float,
     ):
         """Обновляет статус с прогрессом, временем и ETA."""
         self._status.setText(
@@ -466,8 +477,7 @@ class Workspace:
         self._btn_visualise.setEnabled(True)
         self._btn_visualise.setText("Visualise")
         self._status.setText(
-            f"Preview готов: {len(tasks)} accel + {len(raw)} raw "
-            f"(N={int(self._spin_n.value())})"
+            f"Preview готов: {len(tasks)} accel + {len(raw)} raw (N={int(self._spin_n.value())})"
         )
 
     def _on_preview_failed(self, gen: int, message: str):
@@ -490,11 +500,11 @@ class Workspace:
     def _on_clear_cache_clicked(self):
         """Очищает кэш preview."""
         from gui.workspace.preview_cache import clear_cache, cache_size_bytes
+
         size_before = cache_size_bytes()
         n = clear_cache()
         self._status.setText(
-            f"Кэш очищен: {n} записей, "
-            f"{size_before / 1024 / 1024:.1f} MB освобождено"
+            f"Кэш очищен: {n} записей, {size_before / 1024 / 1024:.1f} MB освобождено"
         )
 
     # ------------------------------------------------------------------
@@ -520,7 +530,8 @@ class Workspace:
 
             self._log.info(
                 "Starting Run: config=%s, output=%s",
-                self.state.current_config_path, output_root,
+                self.state.current_config_path,
+                output_root,
             )
 
             self._run_worker = RunWorker(
@@ -535,9 +546,7 @@ class Workspace:
             self._log.exception("ошибка при запуске Run")
             self._btn_run.setEnabled(True)
             self._btn_run.setText("Run")
-            self._status.setText(
-                "Run: не удалось запустить (см. gui_errors.log)"
-            )
+            self._status.setText("Run: не удалось запустить (см. gui_errors.log)")
 
     def _on_run_ok(self):
         """Прогон завершён успешно."""
@@ -547,17 +556,16 @@ class Workspace:
             self._status.setText("Run завершён")
 
             config = self._left_edit.to_config()
-            output_root = (
-                Path(config.get("output", "out"))
-                / config.get("run_id", "run")
-            )
+            output_root = Path(config.get("output", "out")) / config.get("run_id", "run")
             self.state.last_output_root = output_root
             self._left_analysis.load_from(output_root)
             self._right.set_output_root(output_root)
 
             from gui.view_mode.data_loader import (
-                list_accel_tasks, build_raw_preview,
+                list_accel_tasks,
+                build_raw_preview,
             )
+
             tasks = list_accel_tasks(output_root)
             raw = build_raw_preview(config)
 
@@ -565,8 +573,7 @@ class Workspace:
                 self.state.saved_data = tasks
                 self._right.show_data_list(tasks[:8], raw_series=raw)
                 self._status.setText(
-                    f"Run: {len(tasks)} accel + {len(raw)} raw "
-                    f"(N={int(self._spin_n.value())})"
+                    f"Run: {len(tasks)} accel + {len(raw)} raw (N={int(self._spin_n.value())})"
                 )
             elif raw:
                 self._right.show_data_list([], raw_series=raw)
@@ -574,13 +581,13 @@ class Workspace:
 
             self._log.info(
                 "Run completed: %d accel, %d raw, output=%s",
-                len(tasks), len(raw), output_root,
+                len(tasks),
+                len(raw),
+                output_root,
             )
         except Exception:
             self._log.exception("ошибка в _on_run_ok")
-            self._status.setText(
-                "Run: ошибка постобработки (см. gui_errors.log)"
-            )
+            self._status.setText("Run: ошибка постобработки (см. gui_errors.log)")
 
     def _on_run_stopped(self):
         """Run остановлен пользователем."""
@@ -594,9 +601,7 @@ class Workspace:
         self._btn_run.setEnabled(True)
         self._btn_run.setText("Run")
         first_line = message.splitlines()[0] if message else "?"
-        self._status.setText(
-            f"Run упал (см. gui_errors.log): {first_line[:120]}"
-        )
+        self._status.setText(f"Run упал (см. gui_errors.log): {first_line[:120]}")
 
     # ------------------------------------------------------------------
     # Analysis
@@ -617,8 +622,7 @@ class Workspace:
             self._btn_analysis.setText("Exit analysis")
             self._status.setText("Analysis: выбери output и задачу слева")
 
-            if (self.state.last_output_root
-                    and self.state.last_output_root.exists()):
+            if self.state.last_output_root and self.state.last_output_root.exists():
                 self._left_analysis.load_from(self.state.last_output_root)
                 self._right.set_output_root(self.state.last_output_root)
         else:
@@ -639,8 +643,7 @@ class Workspace:
         self.state.saved_data = data
         self._right.show_data_list([data])
         self._status.setText(
-            f"Analysis: {data.short_label} "
-            f"(digits={data.digits_gained}, stopped={data.stopped_by})"
+            f"Analysis: {data.short_label} (digits={data.digits_gained}, stopped={data.stopped_by})"
         )
 
     # ------------------------------------------------------------------

@@ -1,15 +1,10 @@
-"""Explicit legacy C++ Levin–Sidi S *formula* implementation for Arbac.
+"""Факториальное S-преобразование Венигера.
 
-This reproduces the direct Pochhammer-weight quotient documented in
-shanks-university/main/backend/core/include/transformations/levin_sidi_s_algorithm.hpp.
-Do NOT claim it is mathematically distinct from Weniger S: with identical
-omega_n, beta and order the two direct quotients are the same.  The separate
-ID is intentional to compare parameter maps / numerical paths.
-
-WARNING: Legacy C++ cites arXiv:math/0306302 as 'Sidi'; it is Weniger!
-This is NOT the complete Sidi S algorithm defined in Sidi (2003) Ch.19 unless
-an independent formula-level verification establishes that identification.
+Имя levin_sidi_s сохранено для конфигураций shanks-university. При совпадении
+порядка, β и ω это то же частное, что у Weniger S. Сравнение двух реализаций
+проверяет численную схему, а не независимость алгоритмов.
 """
+
 from __future__ import annotations
 from math import comb
 
@@ -21,18 +16,33 @@ from arbacc.core.stream import series_term
 
 @register("accelerators", "levin_sidi_s")
 class LevinSidiS(AcceleratorBase):
+    """Взвешенное частное Δᵏ(Ps/ω)/Δᵏ(P/ω), P(n)=(n+β)_{k−1}. ω — оценка остатка. Индекс в фигурных
+    скобках обозначает растущий факториал.
+    """
 
-    # Bibliographic provenance, not a claim of numerical equivalence.
-    LITERATURE = {'citation': 'Weniger, Nonlinear Sequence Transformations (1989/2003)', 'url': 'https://arxiv.org/abs/math/0306302', 'locator': 'Eq. (8.2-7); Sec. 7.3 remainder estimates', 'relation': 'legacy_name', 'implementation_note': 'Weniger S factorial quotient, direct and finite difference evaluations. Legacy ID preserved; no attribution to Sidi Ch. 19.'}
-    # Mathematical background: Weniger, arXiv:math/0306302, printed p. 55. https://arxiv.org/pdf/math/0306302
+    LITERATURE = {
+        "citation": "E. J. Weniger. Nonlinear Sequence Transformations for the Acceleration of Convergence and the Summation of Divergent Series. Computer Physics Reports 10 (1989), 189–371",
+        "url": "https://arxiv.org/pdf/math/0306302#page=61",
+        "locator": "Eq. (8.2-7); Sec. 7.3 remainder estimates, PDF с. 61",
+        "relation": "legacy_name",
+        "implementation_note": "Weniger S factorial quotient, direct and finite difference evaluations. Legacy ID preserved; no attribution to Sidi Ch. 19.",
+    }
     name = display_name = "levin_sidi_s"
     PARAM_SPEC = {
         "order": {"type": "int", "min": 0, "default": 2, "short": "k"},
         "beta": {"type": "str", "default": "1", "short": "b"},
-        "remainder": {"type": "enum", "values": ["u", "t", "next", "v", "v_shift"],
-                      "default": "u", "short": "omega"},
-        "evaluation": {"type": "enum", "values": ["direct", "finite_difference"],
-                       "default": "direct", "short": "eval"},
+        "remainder": {
+            "type": "enum",
+            "values": ["u", "t", "next", "v", "v_shift"],
+            "default": "u",
+            "short": "omega",
+        },
+        "evaluation": {
+            "type": "enum",
+            "values": ["direct", "finite_difference"],
+            "default": "direct",
+            "short": "eval",
+        },
     }
 
     def __init__(self, params=None):
@@ -48,6 +58,7 @@ class LevinSidiS(AcceleratorBase):
             raise ValueError("unknown evaluation")
 
     def required_input(self, state):
+        """Число исходных отсчётов, нужных для следующего шага. state — AlgoState с iteration ≥ 0."""
         ahead = {"t": 0, "u": 0, "next": 1, "v": 1, "v_shift": 2}[self.remainder]
         return state.iteration + self.order + 1 + (ahead if self.order else 0)
 
@@ -74,6 +85,9 @@ class LevinSidiS(AcceleratorBase):
         return b.div(ctx.number(1), a, d)
 
     def step(self, source, state, ctx):
+        """Вычислить следующий шаг. source — поток членов ряда или значений последовательности,
+        state — AlgoState до шага, ctx — арифметика и точность прогона.
+        """
         b, d = ctx.backend, ctx.dps
         n, k = state.iteration, self.order
         beta = self._beta(ctx)

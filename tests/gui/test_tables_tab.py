@@ -15,7 +15,9 @@ def _make_data(tmp_path: Path, dps: int = 50) -> AccelData:
     """Фейковая AccelData с exact_sum и итерациями."""
     exact_str = "1.2020569031595942853997381615114499907649862923404988817923412"
     d = AccelData(
-        task_id="t", series_id="zeta_s3", noise_id="none",
+        task_id="t",
+        series_id="zeta_s3",
+        noise_id="none",
         accel_id="aitken_delta2_dps50",
         path=tmp_path / "accel" / "zeta_s3" / "none" / "aitken_delta2_dps50",
     )
@@ -35,6 +37,7 @@ def _make_data(tmp_path: Path, dps: int = 50) -> AccelData:
 @pytest.fixture
 def tables_tab(qapp):
     from gui.view_mode.tabs.tables import TablesTab
+
     tab = TablesTab()
     yield tab
     tab.deleteLater()
@@ -80,17 +83,14 @@ def test_errors_digits_precise(tables_tab, tmp_path):
     data.iterations = [
         {"k": 0, "n_used": 3, "estimate": "1.20"},
         {"k": 1, "n_used": 5, "estimate": "1.2020569031"},
-        {"k": 2, "n_used": 7,
-         "estimate": "1.202056903159594285399738161511"},
+        {"k": 2, "n_used": 7, "estimate": "1.202056903159594285399738161511"},
     ]
     tables_tab.show_data_list([data])
     assert tables_tab._errors.rowCount() == 3
 
     digits = _collect_digits(tables_tab._errors)
     assert digits, "нет данных в колонке digits"
-    assert max(digits) >= 25, (
-        f"макс digits={max(digits)}, ожидали ≥ 25. Все: {digits}"
-    )
+    assert max(digits) >= 25, f"макс digits={max(digits)}, ожидали ≥ 25. Все: {digits}"
 
 
 def test_errors_high_dps_not_capped_at_15(tables_tab, tmp_path):
@@ -102,16 +102,13 @@ def test_errors_high_dps_not_capped_at_15(tables_tab, tmp_path):
     data.iterations = [
         {"k": 0, "n_used": 3, "estimate": "1.20"},
         {"k": 1, "n_used": 5, "estimate": "1.2020569031"},
-        {"k": 2, "n_used": 7,
-         "estimate": "1.202056903159594285399738161511449990764986292"},
+        {"k": 2, "n_used": 7, "estimate": "1.202056903159594285399738161511449990764986292"},
     ]
     tables_tab.show_data_list([data])
 
     digits = _collect_digits(tables_tab._errors)
     assert digits, "нет данных в колонке digits"
-    assert max(digits) > 15, (
-        f"макс digits={max(digits)}, ожидали >15. Все: {digits}"
-    )
+    assert max(digits) > 15, f"макс digits={max(digits)}, ожидали >15. Все: {digits}"
 
 
 def _collect_digits(table) -> list[int]:

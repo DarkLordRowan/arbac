@@ -110,12 +110,14 @@ class _NoisyStream:
         self._cache: list[Any] = []
 
     def get(self, n: int) -> Any:
+        """Вернуть элемент с индексом n ≥ 0 в пределах доступного потока."""
         if n < 0:
             raise IndexError(f"negative index: {n}")
         self.extend_to(n)
         return self._cache[n]
 
     def extend_to(self, n: int) -> None:
+        """Обеспечить наличие элемента с индексом n ≥ 0 включительно."""
         if n < 0:
             raise IndexError(f"negative index: {n}")
         while len(self._cache) <= n:

@@ -28,12 +28,12 @@ from arbacc.settings import PARALLEL_WORKERS
 
 def _import_plugins() -> None:
     """Импортирует все пакеты плагинов — заполняет реестр."""
-    import arbacc.series        # noqa: F401
-    import arbacc.noise         # noqa: F401
+    import arbacc.series  # noqa: F401
+    import arbacc.noise  # noqa: F401
     import arbacc.accelerators  # noqa: F401
-    import arbacc.stopping      # noqa: F401
-    import arbacc.postprocess   # noqa: F401
-    import arbacc.envelopes     # noqa: F401
+    import arbacc.stopping  # noqa: F401
+    import arbacc.postprocess  # noqa: F401
+    import arbacc.envelopes  # noqa: F401
 
 
 def _worker_init() -> None:
@@ -53,6 +53,7 @@ def _accel_worker_chunk(args: tuple) -> list[dict]:
     """
     tasks, output_root_str = args
     from arbacc.runner.execute import execute_accel
+
     out = Path(output_root_str)
     return [execute_accel(t, out) for t in tasks]
 
@@ -61,6 +62,7 @@ def _post_worker_chunk(args: tuple) -> list[dict]:
     """Воркер для пачки post-задач."""
     tasks, output_root_str = args
     from arbacc.runner.execute import execute_post
+
     out = Path(output_root_str)
     return [execute_post(t, out) for t in tasks]
 
@@ -96,8 +98,10 @@ def execute_batch(
 
     t0 = time.time()
     stats = {
-        "accel_ok": 0, "accel_failed": 0,
-        "post_ok": 0, "post_failed": 0,
+        "accel_ok": 0,
+        "accel_failed": 0,
+        "post_ok": 0,
+        "post_failed": 0,
         "skipped": 0,
         "stopped": False,
     }
@@ -115,10 +119,12 @@ def execute_batch(
 
         def _announce_skip(task: dict) -> None:
             if on_result:
-                on_result({
-                    "status": "skipped",
-                    "task_id": task["task_id"],
-                })
+                on_result(
+                    {
+                        "status": "skipped",
+                        "task_id": task["task_id"],
+                    }
+                )
 
         kept = []
         for t in accel_tasks:
@@ -154,8 +160,7 @@ def execute_batch(
             stats["skipped"] += 1
             progress.skipped += 1
         else:
-            key = ("accel_failed" if task.get("kind") == "accel"
-                   else "post_failed")
+            key = "accel_failed" if task.get("kind") == "accel" else "post_failed"
             stats[key] += 1
             progress.failed += 1
             errors.log(task, r.get("error", "?"), r.get("traceback"))
@@ -182,8 +187,7 @@ def execute_batch(
         factor = 4 if "wynn" in name else 1
         return float(dps) * float(n_max) * factor
 
-    def _run_tasks(tasks: list[dict], worker_fn: Callable,
-                   pool: ProcessPoolExecutor) -> bool:
+    def _run_tasks(tasks: list[dict], worker_fn: Callable, pool: ProcessPoolExecutor) -> bool:
         """Запускает список задач в готовом пуле."""
         if not tasks:
             return True
@@ -199,8 +203,7 @@ def execute_batch(
         # Целевое число чанков ≈ 4 × workers, минимум по 1 задаче.
         target_chunks = max(1, 4 * workers)
         chunk_size = max(1, (n + target_chunks - 1) // target_chunks)
-        chunks = [sorted_tasks[i:i + chunk_size]
-                  for i in range(0, n, chunk_size)]
+        chunks = [sorted_tasks[i : i + chunk_size] for i in range(0, n, chunk_size)]
 
         completed = 0
         stopped = False
@@ -217,18 +220,23 @@ def execute_batch(
             try:
                 results = fut.result()
             except Exception as e:
-                results = [{
-                    "status": "failed",
-                    "task_id": t.get("task_id", "?"),
-                    "error": f"{type(e).__name__}: {e}",
-                } for t in chunk]
+                results = [
+                    {
+                        "status": "failed",
+                        "task_id": t.get("task_id", "?"),
+                        "error": f"{type(e).__name__}: {e}",
+                    }
+                    for t in chunk
+                ]
 
             for task, r in zip(chunk, results):
                 _consume_result(task, r)
                 completed += 1
                 if on_progress:
                     on_progress(
-                        completed, total, r.get("task_id", "?"),
+                        completed,
+                        total,
+                        r.get("task_id", "?"),
                     )
 
         return not stopped

@@ -10,9 +10,6 @@
         mode="absolute" — добавляем sigma * N(0, 1)
         mode="relative" — добавляем sigma * |value| * N(0, 1)
 
-Как расширять:
-    Новый шум — унаследуйся от NoiseBase, реализуй transform,
-    используй CounterRNG для детерминизма.
 """
 
 from __future__ import annotations
@@ -26,7 +23,11 @@ from arbacc.core.rng import CounterRNG
 
 @register("noise", "gaussian")
 class GaussianNoise(NoiseBase):
-    """Аддитивный гауссов шум."""
+    """Гауссов шум. yₙ=xₙ+σZₙ при absolute или xₙ+σ|xₙ|Zₙ при relative, Zₙ~N(0,1).
+
+    NIST/SEMATECH. Normal Distribution, §1.3.6.6.1.
+    https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm
+    """
 
     name = "gaussian"
     display_name = "gauss"

@@ -11,10 +11,14 @@ from arbacc.precision import get_backend, list_backends
 from arbacc.storage import save_iterations, load_iterations
 
 
-@pytest.mark.parametrize("backend_name", [b for b in list_backends() if b != "float64"])
+@pytest.mark.parametrize(
+    "backend_name", [b for b in list_backends() if b not in ("float64", "binary32")]
+)
 @pytest.mark.parametrize("dps", [30, 100, 300])
 def test_iterations_roundtrip_full_precision(
-    backend_name, dps, tmp_path,
+    backend_name,
+    dps,
+    tmp_path,
 ):
     """
     Число сохраняется и читается ровно таким же, как было —
@@ -29,19 +33,21 @@ def test_iterations_roundtrip_full_precision(
     s_orig = "1." + digits[: dps + 10]
     x = ctx.number(s_orig)
 
-    rows = [{
-        "k": 0,
-        "estimate": b.to_str(x, dps),
-        "n_used": 1,
-        "_task_meta": {
-            "task_id": "t",
-            "backend": backend_name,
-            "dps": dps,
-            "series_id": "s",
-            "noise_id": "n",
-            "accel_id": "a",
-        },
-    }]
+    rows = [
+        {
+            "k": 0,
+            "estimate": b.to_str(x, dps),
+            "n_used": 1,
+            "_task_meta": {
+                "task_id": "t",
+                "backend": backend_name,
+                "dps": dps,
+                "series_id": "s",
+                "noise_id": "n",
+                "accel_id": "a",
+            },
+        }
+    ]
 
     save_iterations(tmp_path / "iters", rows, fmt="parquet")
     loaded = load_iterations(tmp_path / "iters")

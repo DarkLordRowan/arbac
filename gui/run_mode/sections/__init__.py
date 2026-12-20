@@ -10,6 +10,10 @@ from gui.run_mode.sections.postprocess_section import PostprocessSection
 from gui.run_mode.sections.envelope_section import EnvelopeSection
 
 __all__ = [
-    "PrecisionSection", "SeriesSection", "NoiseSection", "AccelSection",
-    "PostprocessSection", "EnvelopeSection",
+    "PrecisionSection",
+    "SeriesSection",
+    "NoiseSection",
+    "AccelSection",
+    "PostprocessSection",
+    "EnvelopeSection",
 ]

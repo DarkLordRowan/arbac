@@ -12,6 +12,7 @@ from arbacc.precision import get_backend, list_backends
 
 # --- Простые арифметические операции ---------------------------------------
 
+
 @pytest.mark.parametrize("dps", [10, 20, 50, 100, 200])
 def test_roundtrip(dps):
     """Число → строка → число сохраняет dps."""
@@ -33,19 +34,19 @@ def test_add_sub_mul_div(ctx):
     assert b.sign(b.sub(b.add(a, c, 50), ctx.number("5.85"), 50), 50) == 0
     assert b.sign(b.sub(b.mul(a, c, 50), ctx.number("8.5094"), 50), 50) == 0
     assert b.sign(b.sub(b.neg(a, 50), ctx.number("-3.14"), 50), 50) == 0
-    assert b.sign(
-        b.sub(b.abs_val(b.neg(a, 50), 50), a, 50), 50
-    ) == 0
+    assert b.sign(b.sub(b.abs_val(b.neg(a, 50), 50), a, 50), 50) == 0
 
 
 def test_pow(ctx):
     """Возведение в степень."""
     b = ctx.backend
-    assert b.sign(
-        b.sub(b.pow(ctx.number("2"), ctx.number("10"), 50),
-              ctx.number("1024"), 50),
-        50,
-    ) == 0
+    assert (
+        b.sign(
+            b.sub(b.pow(ctx.number("2"), ctx.number("10"), 50), ctx.number("1024"), 50),
+            50,
+        )
+        == 0
+    )
 
 
 def test_sign(ctx):
@@ -76,6 +77,7 @@ def test_context_validation():
 
 # --- Матрица backend'ов -----------------------------------------------------
 
+
 @pytest.mark.parametrize("dps", [20, 50])
 def test_backends_agree_on_basics(dps):
     """
@@ -83,15 +85,16 @@ def test_backends_agree_on_basics(dps):
 
     Сравниваем попарно через digits_of. Ожидаем ≥ dps - 5.
     """
-    backends = list_backends()
+    # Fixed IEEE formats are checked at their native precision in test_r9.py.
+    backends = [b for b in list_backends() if b not in ("binary32", "float64")]
     if len(backends) < 2:
         pytest.skip("нужно ≥2 backend'а для сравнения")
 
     fns = [
-        ("sin",  lambda b, x: b.sin(b.number(x, dps), dps), "0.6"),
-        ("cos",  lambda b, x: b.cos(b.number(x, dps), dps), "0.6"),
-        ("exp",  lambda b, x: b.exp(b.number(x, dps), dps), "0.6"),
-        ("log",  lambda b, x: b.log(b.number(x, dps), dps), "2"),
+        ("sin", lambda b, x: b.sin(b.number(x, dps), dps), "0.6"),
+        ("cos", lambda b, x: b.cos(b.number(x, dps), dps), "0.6"),
+        ("exp", lambda b, x: b.exp(b.number(x, dps), dps), "0.6"),
+        ("log", lambda b, x: b.log(b.number(x, dps), dps), "2"),
         ("zeta", lambda b, x: b.zeta(b.number(x, dps), dps), "3"),
     ]
 
@@ -104,6 +107,5 @@ def test_backends_agree_on_basics(dps):
             v2 = fn(other, arg)
             d = ref.digits_of(v1, v2, dps)
             assert d >= dps - 5, (
-                f"backends {ref_name} vs {other_name} на {name}: "
-                f"только {d} знаков при dps={dps}"
+                f"backends {ref_name} vs {other_name} на {name}: только {d} знаков при dps={dps}"
             )

@@ -76,7 +76,7 @@ class MpmathBackend(PrecisionBackend):
 
     def pow(self, base: Any, exponent: Any, dps: int) -> Any:
         with mp.workdps(dps):
-            return base ** exponent
+            return base**exponent
 
     def neg(self, a: Any, dps: int) -> Any:
         with mp.workdps(dps):
@@ -148,11 +148,11 @@ class MpmathBackend(PrecisionBackend):
 
     def bessel_j(self, alpha, x, dps):
         with mp.workdps(dps):
-            return +mp.besselj(alpha,x)
+            return +mp.besselj(alpha, x)
 
     def gamma_lower(self, alpha, x, dps):
         with mp.workdps(dps):
-            return +mp.gammainc(alpha,0,x)
+            return +mp.gammainc(alpha, 0, x)
 
     def lambertw(self, x, dps):
         with mp.workdps(dps):
@@ -168,9 +168,9 @@ class MpmathBackend(PrecisionBackend):
 
     def legendre(self, n, x, dps):
         with mp.workdps(dps):
-            return +mp.legendre(n,x)
+            return +mp.legendre(n, x)
 
-    def with_error(self,value,error,dps):
+    def with_error(self, value, error, dps):
         """Attach an absolute error bound when supported by the backend."""
         with mp.workdps(dps):
             return +mp.mpf(value)
@@ -226,7 +226,6 @@ class MpmathBackend(PrecisionBackend):
         """
         if mode not in self._MPMATH_ROUNDING:
             raise ValueError(
-                f"mpmath: unknown rounding mode {mode!r}. "
-                f"Available: {list(self._MPMATH_ROUNDING)}"
+                f"mpmath: unknown rounding mode {mode!r}. Available: {list(self._MPMATH_ROUNDING)}"
             )
-        mp.mp.rounding = self._MPMATH_ROUNDING[mode]        
+        mp.mp.rounding = self._MPMATH_ROUNDING[mode]

@@ -12,8 +12,6 @@
     Краевые эффекты: на каждом проходе теряется (window-1) элементов
     с краёв. Мы их просто отбрасываем.
 
-Как расширять:
-    Скопируй как шаблон для нового фильтра.
 """
 
 from __future__ import annotations
@@ -26,7 +24,12 @@ from arbacc.core.registry import register
 
 @register("postprocess", "kolmogorov_zurbenko")
 class KolmogorovZurbenko(PostprocessorBase):
-    """KZ-фильтр: `passes` проходов скользящего среднего с окном `window`."""
+    """Фильтр Колмогорова — Зурбенко. KZ=Mʳ, M(x)ᵢ=Σⱼ₌₋ₕʰxᵢ₊ⱼ/(2h+1), r=passes. Нечётное окно ≥3.
+    Каждый полный проход укорачивает ряд на 2h.
+
+    Kolmogorov–Zurbenko (KZ) Filter, §2.1.1, PDF с. 4.
+    https://www.songxichen.com/Uploads/Files/Publication/Review_on_Air_Quality.pdf#page=4
+    """
 
     name = "kolmogorov_zurbenko"
     display_name = "kz"

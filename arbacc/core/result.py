@@ -29,6 +29,7 @@ class IterationRecord:
         estimate — оценка предела на этой итерации
         n_used   — сколько членов источника использовано к этому моменту
     """
+
     k: int
     estimate: Any
     n_used: int
@@ -53,6 +54,7 @@ class AcceleratedResult:
         digits_gained — число верных цифр (если exact_sum известен)
         meta          — произвольные доп. метаданные
     """
+
     accelerator: str
     params: dict[str, Any]
     iterations: list[IterationRecord] = field(default_factory=list)

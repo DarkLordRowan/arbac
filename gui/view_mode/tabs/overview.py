@@ -19,13 +19,21 @@ import pyqtgraph as pg
 from PyQt6.QtCore import Qt
 
 from gui.view_mode.data_loader import (
-    AccelData, estimate_floats, load_filter_values,
-    iteration_n_used_map, map_k_values_to_n_used,  # ARBAC_GUI_M_AXIS_V4
+    AccelData,
+    estimate_floats,
+    load_filter_values,
+    iteration_n_used_map,
+    map_k_values_to_n_used,  # ARBAC_GUI_M_AXIS_V4
 )
 from gui.view_mode.tabs._base_plot import BasePlotTab
 from gui.view_mode.tabs._palette import (
-    COLORS, FILTER_STYLES,
-    series_label, accel_label, filter_label, envelope_label, exact_label,
+    COLORS,
+    FILTER_STYLES,
+    series_label,
+    accel_label,
+    filter_label,
+    envelope_label,
+    exact_label,
 )
 
 
@@ -39,14 +47,22 @@ class OverviewTab(BasePlotTab):
 
     def _build_layer_checkboxes(self, layout) -> None:
         """Чекбоксы слоёв."""
-        self._add_checkbox(layout, "stops", "Stop", default=True,
-                           tooltip="Точки остановки акселератора")
-        self._add_checkbox(layout, "envs", "Envelope", default=True,
-                           tooltip="Огибающие: upper/lower и suggested_stop_at")
-        self._add_checkbox(layout, "exact", "Exact", default=True,
-                           tooltip="Горизонтальные линии точной суммы")
-        self._add_checkbox(layout, "filters", "Filters", default=True,
-                           tooltip="Кривые после фильтров postprocess")
+        self._add_checkbox(
+            layout, "stops", "Stop", default=True, tooltip="Точки остановки акселератора"
+        )
+        self._add_checkbox(
+            layout,
+            "envs",
+            "Envelope",
+            default=True,
+            tooltip="Огибающие: upper/lower и suggested_stop_at",
+        )
+        self._add_checkbox(
+            layout, "exact", "Exact", default=True, tooltip="Горизонтальные линии точной суммы"
+        )
+        self._add_checkbox(
+            layout, "filters", "Filters", default=True, tooltip="Кривые после фильтров postprocess"
+        )
 
     # ------------------------------------------------------------------
 
@@ -82,15 +98,21 @@ class OverviewTab(BasePlotTab):
             label = raw.get("label", "raw")
             self._add_line(
                 label=series_label(label),
-                xs=xs, ys=ys,
-                color=color, width=1, style=Qt.PenStyle.DashLine,
+                xs=xs,
+                ys=ys,
+                color=color,
+                width=1,
+                style=Qt.PenStyle.DashLine,
             )
             all_xs.extend(xs)
             plotted += 1
             if show_exact and raw.get("exact_sum"):
                 try:
                     exact_lines.append(
-                        (exact_label(label, raw.get("reference_kind")), float(raw["exact_sum"]))  # RUMP_GUI_REFERENCE_FIX_V2
+                        (
+                            exact_label(label, raw.get("reference_kind")),
+                            float(raw["exact_sum"]),
+                        )  # RUMP_GUI_REFERENCE_FIX_V2
                     )
                 except (ValueError, TypeError):
                     pass
@@ -106,16 +128,21 @@ class OverviewTab(BasePlotTab):
 
             self._add_line(
                 label=alabel,
-                xs=xs, ys=ys,
-                color=color, width=2,
+                xs=xs,
+                ys=ys,
+                color=color,
+                width=2,
             )
             all_xs.extend(xs)
 
             # Stop-маркер.
             if show_stops:
                 self._add_marker(
-                    x=xs[-1], y=ys[-1],
-                    color=color, symbol="o", size=12,
+                    x=xs[-1],
+                    y=ys[-1],
+                    color=color,
+                    symbol="o",
+                    size=12,
                     tooltip=(
                         f"STOP: {alabel}\n"
                         f"m={xs[-1]} (взято исходных членов), итог n_used={data.n_used}\n"
@@ -159,8 +186,11 @@ class OverviewTab(BasePlotTab):
             return
         for j, (fname, fdata) in enumerate(data.filters.items()):
             xs_f, ys_f = load_filter_values(
-                root, data.series_id, data.noise_id,
-                data.accel_id, fname,
+                root,
+                data.series_id,
+                data.noise_id,
+                data.accel_id,
+                fname,
                 k_to_n_used=iteration_n_used_map(data),
             )
             if not xs_f:
@@ -171,8 +201,11 @@ class OverviewTab(BasePlotTab):
             flabel = filter_label(data, fname, fparams)
             self._add_line(
                 label=flabel,
-                xs=xs_f, ys=ys_f,
-                color=color, width=2, style=style,
+                xs=xs_f,
+                ys=ys_f,
+                color=color,
+                width=2,
+                style=style,
             )
 
     def _draw_envelopes(
@@ -195,25 +228,30 @@ class OverviewTab(BasePlotTab):
                 ms, vals = map_k_values_to_n_used(data, idxs[:n], upper[:n])
                 if ms:
                     self._add_line(
-                    label=f"{elabel} (upper)",
-                    xs=ms, ys=vals,
-                    color=color, width=1, style=Qt.PenStyle.DotLine,
-                )
+                        label=f"{elabel} (upper)",
+                        xs=ms,
+                        ys=vals,
+                        color=color,
+                        width=1,
+                        style=Qt.PenStyle.DotLine,
+                    )
             if lower and idxs:
                 n = min(len(lower), len(idxs))
                 ms, vals = map_k_values_to_n_used(data, idxs[:n], lower[:n])
                 if ms:
                     self._add_line(
-                    label=f"{elabel} (lower)",
-                    xs=ms, ys=vals,
-                    color=color, width=1, style=Qt.PenStyle.DotLine,
-                )
+                        label=f"{elabel} (lower)",
+                        xs=ms,
+                        ys=vals,
+                        color=color,
+                        width=1,
+                        style=Qt.PenStyle.DotLine,
+                    )
 
             # Маркер suggested_stop_at.
             sug = env_data.get("envelope", {}).get("suggested_stop_at")
             try:
-                suggested_m = (iteration_n_used_map(data).get(int(sug))
-                               if sug is not None else None)
+                suggested_m = iteration_n_used_map(data).get(int(sug)) if sug is not None else None
             except (TypeError, ValueError):
                 suggested_m = None
             if suggested_m is not None and suggested_m in xs:
@@ -228,8 +266,11 @@ class OverviewTab(BasePlotTab):
                 if comp.get("digits_lost") is not None:
                     tip_lines.append(f"digits_lost = {comp['digits_lost']}")
                 self._add_marker(
-                    x=xs[stop_pos], y=ys[stop_pos],
-                    color=color, symbol="t", size=14,
+                    x=xs[stop_pos],
+                    y=ys[stop_pos],
+                    color=color,
+                    symbol="t",
+                    size=14,
                     tooltip="\n".join(tip_lines),
                 )
 
@@ -248,7 +289,9 @@ class OverviewTab(BasePlotTab):
         for val, label in by_value.items():
             self._add_hline(
                 label=label,
-                y=val, x_min=x_min, x_max=x_max,
+                y=val,
+                x_min=x_min,
+                x_max=x_max,
                 color="#6fbf73",
                 style=Qt.PenStyle.DashLine,
             )
