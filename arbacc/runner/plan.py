@@ -70,6 +70,15 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     from arbacc.precision import list_backends
 
     for prec in precisions:
+        if prec.get("backend") == "mpfr":
+            from arbacc.precision import get_backend
+
+            if "mpfr" not in list_backends():
+                errors.append("mpfr requires gmpy2")
+            elif prec.get("rounding", "nearest") not in get_backend("mpfr").SUPPORTED_ROUNDING:
+                errors.append("mpfr: unsupported rounding")
+            if type(prec.get("dps")) is not int or prec["dps"] < 1:
+                errors.append("mpfr requires positive integer dps")
         if prec.get("backend", "mpmath") == "float64" and (
             prec.get("dps") != 15 or prec.get("rounding", "nearest") != "nearest"
         ):
@@ -153,6 +162,17 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                             "backend": prec.get("backend"),
                         },
                     )
+
+                    # Различать направления округления в путях и ключах задач.
+                    # Для nearest сохраняем совместимость со старыми каталогами.
+                    rounding = prec.get("rounding", "nearest")
+                    if rounding != "nearest":
+                        import re
+
+                        if not isinstance(rounding, str) or not re.fullmatch("[a-z_]+", rounding):
+                            errors.append("invalid rounding name")
+                            continue
+                        accel_id += "_round_" + rounding
 
                     # Strip + дефолты.
                     accel_stripped = _strip(accel, keep_local=True)

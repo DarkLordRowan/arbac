@@ -34,6 +34,23 @@ from arbacc.runner.skip import build_input_payload
 from arbacc.storage import load_iterations
 
 
+def _isolate_mpfr(function):
+    """Вернуть контекст потока после задачи, включая досрочный выход."""
+    from functools import wraps
+
+    @wraps(function)
+    def run(task, *args, **kwargs):
+        if task.get("precision", {}).get("backend") == "mpfr":
+            import gmpy2
+
+            with gmpy2.context(gmpy2.get_context()):
+                return function(task, *args, **kwargs)
+        return function(task, *args, **kwargs)
+
+    return run
+
+
+@_isolate_mpfr
 def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
     """
     Выполняет задачу акселерации.
@@ -149,6 +166,7 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
         }
 
 
+@_isolate_mpfr
 def execute_post(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
     """
     Выполняет задачу постобработки.

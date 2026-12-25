@@ -16,6 +16,7 @@ import time
 import traceback
 
 from .storage import write_trace, VERSION
+from arbacc.runner.execute import _isolate_mpfr
 
 
 def _canon(obj):
@@ -32,6 +33,7 @@ def init_plugins():
     _import_plugins()
 
 
+@_isolate_mpfr
 def _worker_one(task):
     """No disk writes inside workers; return raw trace with backend-preserved decimals."""
     from arbacc.core.context import Context

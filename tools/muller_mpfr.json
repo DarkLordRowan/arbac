@@ -1,0 +1,93 @@
+{
+  "source": "rump_seq3",
+  "modes": {
+    "F32": [
+      7,
+      24
+    ],
+    "F64": [
+      15,
+      53
+    ],
+    "P30": [
+      30,
+      100
+    ],
+    "P60": [60, 200],
+    "P100": [
+      100,
+      333
+    ]
+  },
+  "rounding": "nearest_even",
+  "budgets": [
+    100,
+    200,
+    300
+  ],
+  "algorithms": [
+    {
+      "code": "D8",
+      "method": "drummond",
+      "params": {
+        "beta": "0.25",
+        "order": 8,
+        "remainder": "v_shift"
+      },
+      "first": 11,
+      "step": 1
+    },
+    {
+      "code": "S8",
+      "method": "sidi_dm_strided",
+      "params": {
+        "alpha": "2",
+        "m": 1,
+        "order": 8,
+        "stride": 4,
+        "solver": "gauss_jordan"
+      },
+      "first": 33,
+      "step": 4
+    },
+    {
+      "code": "E4",
+      "method": "wynn_epsilon_fixed",
+      "params": {
+        "order": 4
+      },
+      "first": 9,
+      "step": 1
+    },
+    {
+      "code": "T16",
+      "method": "brezinski_theta",
+      "params": {
+        "order": 16
+      },
+      "first": 49,
+      "step": 1
+    },
+    {
+      "code": "S16",
+      "method": "sidi_d_m",
+      "params": {
+        "alpha": "0",
+        "m": 4,
+        "order": 16,
+        "solver": "gauss_jordan"
+      },
+      "first": 20,
+      "step": 1
+    },
+    {
+      "code": "E16",
+      "method": "wynn_epsilon_fixed",
+      "params": {
+        "order": 16
+      },
+      "first": 33,
+      "step": 1
+    }
+  ]
+}

@@ -127,13 +127,28 @@ def solve_first(matrix, rhs, ctx, solver):
                 solution = x / cols if scaled else x
             if name == "float64":
                 answer = float(answer)
-    elif name in ("mpmath", "mpmath100_fast"):
+    elif name in ("mpmath", "mpmath100_fast", "mpfr"):
         import mpmath
 
         mp = mpmath.mp
-        with mp.workdps(ctx.dps):
-            a = [list(map(mp.mpf, row)) for row in matrix]
-            b = list(map(mp.mpf, rhs))
+        work = mp.workdps(ctx.dps)
+        if name == "mpfr":
+            # Гибридный режим QR/SVD. Сохраняем разрядность и порог ранга.
+            from arbacc.precision.mpfr_backend import bits
+
+            work = mp.workprec(bits(ctx.dps))
+        with work:
+            if name == "mpfr":
+                def convert(x):
+                    num, den = x.as_integer_ratio()
+                    return mp.mpf(int(num)) / int(den)
+
+                matrix_mp = [[convert(x) for x in row] for row in matrix]
+                rhs_mp = [convert(x) for x in rhs]
+            else:
+                matrix_mp, rhs_mp = matrix, rhs
+            a = [list(map(mp.mpf, row)) for row in matrix_mp]
+            b = list(map(mp.mpf, rhs_mp))
             scale = mp.one
             if scaled:
                 for i, row in enumerate(a):
@@ -167,12 +182,26 @@ def solve_first(matrix, rhs, ctx, solver):
                         / (col[h] if scaled else mp.one)
                         for h in range(n)
                     ]
+            if name == "mpfr":
+                # Передаём двоичную мантиссу точно, без double и десятичной строки.
+                from mpmath.libmp import to_rational
+                from fractions import Fraction
+
+                def restore(x):
+                    num, den = to_rational(x._mpf_)
+                    return ctx.number(Fraction(int(num), int(den)))
+
+                answer = restore(answer)
+                if diagnose:
+                    solution = [restore(x) for x in solution]
     else:
         raise ValueError(f"unsupported backend {name}")
     if not ctx.backend.is_finite(answer, ctx.dps):
         raise ArithmeticError("nonfinite solution")
     ctx.extra["dense"] = {"rank": rank, "size": n, "solver": solver}
     info = ctx.extra["dense"]
+    if name == "mpfr":
+        info["factorization"] = "mpmath"
     info.update(scaled=scaled, truncated=n - int(rank), cut_fraction=(n - int(rank)) / n)
     if op in ("svd", "tsvd"):
         info.update(

@@ -225,3 +225,4 @@ results/
 *.parquet
 *.jsonl.gz
 *.prof
+.venv_arbac_home/

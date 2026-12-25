@@ -311,13 +311,17 @@ def test_fourth_sources_cpp_samples(ext_ctx):
     binary = os.environ.get("SHANKS_CPP_CATALOGUE")
     if not binary:
         pytest.skip("Set SHANKS_CPP_CATALOGUE to compiled catalogue_probe")
-    for name in sorted(FOURTH_NAMES):
+    # В реестре Shanks 1d647b4 есть только R1–R7. Остальные проверяем
+    # через точную линейную рекурсию выше и замкнутую формулу ниже.
+    shared = FOURTH_NAMES - {f"rump_seq{i}" for i in range(8, 15)}
+    for name in sorted(shared):
         x = "0" if name.startswith("rump_seq") else ".2"
         count = 5 if name.startswith("rump_seq") else 8
         reference, observed, *samples = map(
             float, subprocess.check_output([binary, name, x, str(count)], text=True).split()
         )
         series = get("series", name)({"x": x, "steps": 32, "evaluation": "exact"})
+        assert len(samples) == count, name
         for n, value in enumerate(samples):
             # C++ uses binary64; cancellation in Rump recurrences amplifies rounding.
             relative_close(
@@ -326,7 +330,12 @@ def test_fourth_sources_cpp_samples(ext_ctx):
                 mp.mpf(value),
                 digits=7 if name.startswith("rump_seq") else 12,
             )
-        expected = series.analytic_sum(ext_ctx)
+        # catalogue_probe возвращает предел. В режиме auto у R1, R2 и R4
+        # analytic_sum задаёт репеллер, хотя точная рекурсия обрывается.
+        expected = (
+            series.true_limit(ext_ctx) if name.startswith("rump_seq")
+            else series.analytic_sum(ext_ctx)
+        )
         if expected is None:
             assert mp.isnan(reference)
         else:
@@ -335,3 +344,11 @@ def test_fourth_sources_cpp_samples(ext_ctx):
             relative_close(
                 ext_ctx, series.generate(count - 1, ext_ctx), mp.mpf(observed), digits=12
             )
+
+
+def test_rump14_closed_form(ext_ctx):
+    """Независимый контроль локального примера с корнями 12, 4 и 1."""
+    seq = get("series", "rump_seq14")({"evaluation": "exact"})
+    for n in range(24):
+        expected = mp.mpf(4 ** (n + 1) + 1) / (4 ** n + 1)
+        relative_close(ext_ctx, seq.generate(n, ext_ctx), expected)

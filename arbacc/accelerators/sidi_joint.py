@@ -87,6 +87,11 @@ class JointSidi(SidiDMStrided):
             eps = ctx.number(
                 np.finfo(np.float32 if ctx.backend.name == "binary32" else np.float64).eps
             )
+        elif ctx.backend.name == "mpfr":
+            # Шаг от единицы до следующего числа при p битах равен 2^(1-p).
+            from arbacc.precision.mpfr_backend import bits
+
+            eps = ctx.number(2) ** (1 - bits(ctx.dps))
         else:
             from mpmath import mp
 

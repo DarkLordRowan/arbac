@@ -181,3 +181,11 @@ def test_backend_array_preserved_in_dict(section):
     assert d["backend"] == ["mpmath", "arb"]
     assert d["dps"] == [30, 50]
     assert d["rounding"] == ["nearest", "floor"]
+
+
+def test_mpfr_roundtrip(section):
+    """Настройки MPFR восстанавливаются при повторном открытии задания."""
+    assert section._backend.findText("mpfr") >= 0
+    section.from_dict({"backend": "mpfr", "dps": 60, "rounding": "ceiling"})
+    assert section.to_dict()["rounding"] == "ceiling"
+    assert section.to_dict()["backend"] == "mpfr"

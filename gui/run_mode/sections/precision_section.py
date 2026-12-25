@@ -25,15 +25,15 @@ ROUNDING_MODES = [
     ("nearest", "Ближайшее / центр интервала (по умолчанию)"),
     ("floor", "Вниз, к −∞ (для arb — нижняя граница интервала)"),
     ("ceiling", "Вверх, к +∞ (для arb — верхняя граница интервала)"),
-    ("toward_zero", "К нулю (только mpmath)"),
-    ("away_from_zero", "От нуля (только mpmath)"),
+    ("toward_zero", "К нулю (mpmath и MPFR)"),
+    ("away_from_zero", "От нуля (mpmath и MPFR)"),
     ("rad", "Радиус интервала (только arb, для диагностики)"),
 ]
 
 _ROUNDING_TOOLTIP = (
     "Режим округления.\n"
     "Можно указать несколько через запятую: 'nearest, floor'.\n\n"
-    "  mpmath: nearest, floor, ceiling, toward_zero, away_from_zero\n"
+    "  mpmath, mpfr: nearest, floor, ceiling, toward_zero, away_from_zero\n"
     "  arb:    nearest, floor, ceiling, rad\n\n"
     "При списке backend'ов показываются все доступные режимы\n"
     "(объединение). Некорректные комбинации валидатор отметит\n"
