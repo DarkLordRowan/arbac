@@ -86,10 +86,14 @@ class LeftPanel(QWidget):
 
     def to_config(self, run_id: str | None = None, output: str | None = None) -> dict:
         """Собирает конфиг из формы."""
+        if run_id is None:
+            run_id = self._config_base.get("run_id", "exp_001")
+        if output is None:
+            output = self._config_base.get("output", "out")
         return {
             **self._config_base,
-            "run_id": run_id if run_id is not None else self._config_base.get("run_id", "exp_001"),
-            "output": output if output is not None else self._config_base.get("output", "out"),
+            "run_id": run_id,
+            "output": output,
             "precision": self.precision.to_dict(),
             "series": self.series.to_list(),
             "noise": self.noise.to_list(),
@@ -100,11 +104,9 @@ class LeftPanel(QWidget):
 
     def from_config(self, config: dict) -> None:
         """Загружает конфиг в форму."""
+        form_fields = {"precision", "series", "noise", "accelerators", "postprocess", "envelopes"}
         self._config_base = {
-            key: value
-            for key, value in config.items()
-            if key
-            not in ("precision", "series", "noise", "accelerators", "postprocess", "envelopes")
+            key: value for key, value in config.items() if key not in form_fields
         }
         self._suppress = True
         try:

@@ -158,22 +158,28 @@ def rank_algorithms(matrix, ctx):
     from functools import cmp_to_key
 
     b, d = ctx.backend, ctx.dps
+    errors_by_accelerator = {accel_id: [] for accel_id in matrix["accelerators"]}
+    for (_, accel_id), cell in matrix["cells"].items():
+        if accel_id in errors_by_accelerator:
+            errors_by_accelerator[accel_id].append(cell["error"])
+
     rows = []
-    for aid in matrix["accelerators"]:
-        cells = [c for (_, a), c in matrix["cells"].items() if a == aid]
-        valid = [c for c in cells if c["error"]["min"] is not None]
+    for accel_id, errors in errors_by_accelerator.items():
+        known_errors = [error for error in errors if error["min"] is not None]
         total = ctx.number(0)
-        for cell in valid:
-            total = b.add(total, cell["error"]["min"], d)
+        for error in known_errors:
+            total = b.add(total, error["min"], d)
         rows.append(
             {
-                "accel_id": aid,
-                "trajectories": len(cells),
-                "known_errors": len(valid),
+                "accel_id": accel_id,
+                "trajectories": len(errors),
+                "known_errors": len(known_errors),
                 "reached_tolerance": sum(
-                    c["error"]["first_tolerance_n"] is not None for c in valid
+                    error["first_tolerance_n"] is not None for error in known_errors
                 ),
-                "mean_best_error": b.div(total, ctx.number(len(valid)), d) if valid else None,
+                "mean_best_error": (
+                    b.div(total, ctx.number(len(known_errors)), d) if known_errors else None
+                ),
                 "rank": None,
             }
         )

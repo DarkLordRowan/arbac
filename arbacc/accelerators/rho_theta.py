@@ -60,6 +60,20 @@ class WynnRho(_FixedOrder):
         """Число исходных отсчётов, нужных для следующего шага. state — AlgoState с iteration ≥ 0."""
         return state.iteration + 2 * self.order + 1
 
+    def _column_numerator(self, column, row, nodes, gamma, rho, ctx):
+        backend, dps = ctx.backend, ctx.dps
+        if self.numerator == "generalized":
+            # Osada: column - 1 + alpha, where alpha = -gamma.
+            # https://arxiv.org/pdf/1903.10198, Eq. (2.14).
+            return backend.sub(ctx.number(column - 1), gamma, dps)
+        if self.numerator == "gamma_rho":
+            # Preserve the parity correction in the legacy C++ recurrence.
+            divisor = backend.mul(ctx.number(2), rho, dps)
+            scaled_column = backend.div(ctx.number(column), divisor, dps)
+            shifted_column = backend.sub(scaled_column, gamma, dps)
+            return backend.add(shifted_column, ctx.number(column % 2), dps)
+        return backend.sub(nodes[row + column], nodes[row], dps)
+
     def step(self, source, state, ctx):
         """Вычислить следующий шаг. source — поток членов ряда или значений последовательности,
         state — AlgoState до шага, ctx — арифметика и точность прогона.
@@ -93,34 +107,16 @@ class WynnRho(_FixedOrder):
         for column in range(1, 2 * self.order + 1):
             following = []
             for j in range(len(current) - 1):
-                value = None
-                if (
-                    previous[j + 1] is not None
-                    and current[j] is not None
-                    and current[j + 1] is not None
-                ):
-                    difference = b.sub(current[j + 1], current[j], d)
-                    if b.sign(difference, d) != 0:
-                        numerator = b.sub(nodes[j + column], nodes[j], d)
-                        if self.numerator == "generalized":
-                            # Osada: column-1+alpha, alpha=-gamma.
-                            # https://arxiv.org/pdf/1903.10198, Eq. (2.14).
-                            numerator = b.sub(ctx.number(column - 1), gamma, d)
-                        elif self.numerator == "gamma_rho":
-                            # Legacy C++ algebraic variant, NOT an automatic
-                            # estimator of the decay exponent; no general
-                            # convergence guarantee is claimed for this mode.
-                            numerator = b.add(
-                                b.sub(
-                                    b.div(ctx.number(column), b.mul(ctx.number(2), rho, d), d),
-                                    gamma,
-                                    d,
-                                ),
-                                ctx.number(column % 2),
-                                d,
-                            )
-                        value = b.add(previous[j + 1], b.div(numerator, difference, d), d)
-                following.append(value)
+                left, right, base = current[j], current[j + 1], previous[j + 1]
+                if left is None or right is None or base is None:
+                    following.append(None)
+                    continue
+                difference = b.sub(right, left, d)
+                if b.sign(difference, d) == 0:
+                    following.append(None)
+                    continue
+                numerator = self._column_numerator(column, j, nodes, gamma, rho, ctx)
+                following.append(b.add(base, b.div(numerator, difference, d), d))
             previous, current = current, following
             if column % 2 == 0 and current[0] is not None:
                 estimate = current[0]
