@@ -80,6 +80,15 @@ class CausalBand(EnvelopeBase):
             p.prec = flint_ctx.prec
             v = p.ldexp(p.mpf(int(mant)), int(exp))
             rad = p.ldexp(p.mpf(int(rm)), int(re))
+        elif hasattr(value, "precision") and hasattr(value, "as_integer_ratio"):
+            # У mpfr своя мантисса. Глобальная точность mpmath может быть
+            # гораздо ниже, а ноль имеет иное внутреннее представление.
+            if not value.is_finite():
+                self._gap()
+                return
+            p.prec = int(value.precision)
+            num, den = value.as_integer_ratio()
+            v = p.mpf(int(num)) / int(den)
         elif hasattr(value, "_mpf_"):
             p.prec = getattr(value, "context", mp.mp).prec
             v = p.mpf(value)

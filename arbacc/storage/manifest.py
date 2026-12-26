@@ -101,6 +101,13 @@ def deps_versions() -> dict[str, str]:
         versions["mpmath"] = mpmath.__version__
     except Exception:
         pass
+    try:
+        import gmpy2
+
+        versions["gmpy2"] = gmpy2.version()
+        versions["mpfr"] = gmpy2.mpfr_version()
+    except ImportError:
+        pass
     versions["platform"] = platform.system()
     return versions
 
@@ -122,3 +129,12 @@ def build_manifest(input_payload: dict[str, Any]) -> dict[str, Any]:
         "created_at": datetime.now(timezone.utc).isoformat(),
         "input": input_payload,
     }
+
+
+def file_digest(path: Path) -> str:
+    """Контроль целостности артефакта без загрузки всей траектории в память."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()

@@ -22,7 +22,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from arbacc.storage.manifest import build_manifest
+from arbacc.storage import active_file
+from arbacc.storage.manifest import build_manifest, file_digest
 
 
 def build_input_payload(task: dict[str, Any]) -> dict[str, Any]:
@@ -38,7 +39,10 @@ def build_input_payload(task: dict[str, Any]) -> dict[str, Any]:
     Возвращает:
         словарь payload.
     """
+    from arbacc.settings import STORAGE_FORMAT, STORAGE_ITER_STRIDE
+
     return {
+        "storage": {"format": STORAGE_FORMAT, "stride": STORAGE_ITER_STRIDE},
         "precision": task["precision"],
         "series": task["series"],
         "noise": task["noise"],
@@ -61,98 +65,56 @@ def expected_manifest(task: dict[str, Any]) -> dict[str, Any]:
     return build_manifest(build_input_payload(task))
 
 
-def should_skip(
-    task: dict[str, Any],
-    output_root: Path,
-    check_code_version: bool = True,
-) -> bool:
-    """
-    Проверяет, посчитана ли задача и актуальна ли она.
-
-    Принимает:
-        task               — задача
-        output_root        — корень output
-        check_code_version — учитывать ли версию кода
-
-    Возвращает:
-        True, если задачу можно пропустить.
-    """
-    ids = task["ids"]
-    dir_path = output_root / "accel" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-    result_path = dir_path / "result.json"
-    manifest_path = dir_path / "manifest.json"
-
-    if not result_path.exists() or not manifest_path.exists():
-        return False
-
+def _complete(folder, task, summary, stem, check_code_version):
+    """Проверить конфигурацию, версию кода и целостность всех выходных файлов."""
     try:
-        result = json.loads(result_path.read_text(encoding="utf-8"))
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            return False
+        expected = expected_manifest(task)
+        if manifest.get("input_hash") != expected["input_hash"]:
+            return False
+        if check_code_version and manifest.get("code_version") != expected["code_version"]:
+            return False
+        if task["precision"].get("backend") == "mpfr" and manifest.get("deps") != expected["deps"]:
+            return False
+        result = json.loads((folder / summary).read_text(encoding="utf-8"))
+        if not isinstance(result, dict) or (summary == "result.json" and result.get("status") != "ok"):
+            return False
+        files = {summary: file_digest(folder / summary)}
+        if stem:
+            trace = active_file(folder / stem)
+            if trace is None:
+                return False
+            files[trace.name] = file_digest(trace)
+        return manifest.get("artifacts") == files
+    except (ValueError, OSError):
         return False
 
-    # Задачу не скипаем, если она упала.
-    if result.get("status") == "failed":
-        return False
 
-    expected = expected_manifest(task)
-    if manifest.get("input_hash") != expected.get("input_hash"):
-        return False
-    if check_code_version and manifest.get("code_version") != expected.get("code_version"):
-        return False
-
-    return True
-
-
-def should_skip_post(
-    task: dict[str, Any],
-    output_root: Path,
-    check_code_version: bool = True,
-) -> bool:
-    """
-    Проверяет, посчитана ли POST-задача.
-
-    ВАЖНО: несколько post-задач (KZ, hilbert, ...) для одной тройки
-    (sid, nid, aid) пишут в ОДНУ папку postprocess/<sid>/<nid>/<aid>/
-    и перезаписывают общий manifest.json. Поэтому проверять input_hash
-    в общем манифесте нельзя — он отражает только ПОСЛЕДНЮЮ записанную
-    задачу.
-
-    Признак «посчитано»:
-      - существует общий manifest.json (значит, save_postprocess_results
-        дошёл до конца — манифест пишется последним),
-      - существует summary.json конкретного фильтра/огибающей:
-          postprocess → filters/<plugin_name>/summary.json
-          envelope    → envelopes/<plugin_name>/summary.json
-
-    Принимает:
-        task               — post-задача из плана.
-        output_root        — корень output.
-        check_code_version — не используется (манифест общий); оставлен
-                             для совместимости сигнатуры.
-
-    Возвращает:
-        True, если задачу можно пропустить.
-    """
+def should_skip(task: dict[str, Any], output_root: Path, check_code_version: bool = True) -> bool:
+    """Пропустить только завершённый расчёт с неизменённой траекторией."""
     ids = task["ids"]
-    dir_path = output_root / "postprocess" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
-    if not dir_path.exists():
+    folder = output_root / "accel" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
+    return _complete(folder, task, "result.json", "iterations", check_code_version)
+
+
+def parent_current(task, output_root, check_code_version=True):
+    """Проверить родительский расчёт отдельно от параметров фильтра."""
+    parent = dict(task, postprocess=None, envelope=None)
+    return should_skip(parent, output_root, check_code_version)
+
+
+def should_skip_post(task: dict[str, Any], output_root: Path, check_code_version: bool = True) -> bool:
+    """Проверить родительскую траекторию и конкретный вариант постобработки."""
+    ids = task["ids"]
+    folder = output_root / "postprocess" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
+    if not parent_current(task, output_root, check_code_version):
         return False
-    if not (dir_path / "manifest.json").exists():
+    if ids.get("post_id"):
+        sub, stem = folder / "filters" / ids["post_id"], "values"
+    elif ids.get("env_id"):
+        sub, stem = folder / "envelopes" / ids["env_id"], None
+    else:
         return False
-
-    pp = task.get("postprocess")
-    if pp is not None:
-        name = pp.get("type")
-        if not name:
-            return False
-        return (dir_path / "filters" / name / "summary.json").exists()
-
-    env = task.get("envelope")
-    if env is not None:
-        name = env.get("type")
-        if not name:
-            return False
-        return (dir_path / "envelopes" / name / "summary.json").exists()
-
-    return False
+    return _complete(sub, task, "summary.json", stem, check_code_version)

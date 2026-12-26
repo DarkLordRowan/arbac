@@ -30,7 +30,7 @@ from arbacc.runner.run_postprocess import (
     save_postprocess_results,
 )
 from arbacc.runner.save_result import save_accelerated_result
-from arbacc.runner.skip import build_input_payload
+from arbacc.runner.skip import build_input_payload, parent_current
 from arbacc.storage import load_iterations
 
 
@@ -148,7 +148,15 @@ def execute_accel(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
             input_payload=input_payload,
         )
 
+        failure = result.meta.get("failure") or {}
+        detail = result.error
+        if failure:
+            detail = (
+                f"{failure['site']} | iteration={failure['iteration']}, "
+                f"n_used={result.n_used} | {failure['type']}: {result.error}"
+            )
         return {
+            "error": detail,
             "status": result.status,
             "task_id": task["task_id"],
             "n_used": result.n_used,
@@ -197,20 +205,11 @@ def execute_post(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
         parent_dir = output_root / "accel" / ids["series_id"] / ids["noise_id"] / ids["accel_id"]
         result_path = parent_dir / "result.json"
 
-        if not result_path.exists():
+        if not parent_current(task, output_root):
             return {
                 "status": "skipped",
                 "task_id": task["task_id"],
-                "error": "parent accel result not found (parent failed)",
-            }
-
-        # iterations может быть в .parquet, .jsonl.gz или .jsonl.
-        parent_iters = load_iterations(parent_dir / "iterations")
-        if not parent_iters:
-            return {
-                "status": "skipped",
-                "task_id": task["task_id"],
-                "error": "parent accel iterations not found",
+                "error": "parent accel result missing, failed, outdated or damaged",
             }
 
         result = _load_accelerated_result(result_path, parent_dir, ctx)
@@ -237,8 +236,8 @@ def execute_post(task: dict[str, Any], output_root: Path) -> dict[str, Any]:
             series_id=ids["series_id"],
             noise_id=ids["noise_id"],
             accel_id=ids["accel_id"],
-            postprocess_out=pp_out,
-            envelope_out=env_out,
+            postprocess_out={ids["post_id"]: data for data in pp_out.values()},
+            envelope_out={ids["env_id"]: data for data in env_out.values()},
             ctx=ctx,
             input_payload=input_payload,
         )
@@ -283,10 +282,7 @@ def _load_accelerated_result(
         est_str = r.get("estimate")
         if est_str is None:
             continue
-        try:
-            est = ctx.backend.from_str(est_str, ctx.dps)
-        except Exception:
-            continue
+        est = ctx.backend.from_str(est_str, ctx.dps)
         iterations.append(
             IterationRecord(
                 k=int(r["k"]),

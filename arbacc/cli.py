@@ -104,8 +104,6 @@ def cmd_validate(args: argparse.Namespace) -> int:
     errors: list[str] = []
     if "series" not in config:
         errors.append("no 'series' section")
-    if "noise" not in config:
-        errors.append("no 'noise' section")
     if "accelerators" not in config:
         errors.append("no 'accelerators' section")
     if "precision" not in config:
@@ -146,6 +144,10 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     accel_tasks = plan["accel"]
     post_tasks = plan["post"]
+
+    if not accel_tasks:
+        print("No valid accelerator tasks", file=sys.stderr)
+        return 2
 
     if args.only_series:
         wanted = set(args.only_series.split(","))

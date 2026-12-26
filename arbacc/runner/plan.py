@@ -66,16 +66,22 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
         errors.append("config has no 'accelerators' section")
     # noise опциональна — если пусто, подставим implicit none.
 
-    precisions = expand_all([config.get("precision", {})])
+    precisions = expand_all([config["precision"]]) if config.get("precision") else []
     from arbacc.precision import list_backends
 
+    if config.get("precision") and not precisions:
+        errors.append("empty precision grid")
+    valid_precisions = []
     for prec in precisions:
-        if prec.get("backend") == "mpfr":
+        n_errors = len(errors)
+        name = prec.get("backend")
+        if not isinstance(name, str) or name not in list_backends():
+            errors.append(f"unknown or unavailable backend: {name}")
+            continue
+        if name == "mpfr":
             from arbacc.precision import get_backend
 
-            if "mpfr" not in list_backends():
-                errors.append("mpfr requires gmpy2")
-            elif prec.get("rounding", "nearest") not in get_backend("mpfr").SUPPORTED_ROUNDING:
+            if prec.get("rounding", "nearest") not in get_backend("mpfr").SUPPORTED_ROUNDING:
                 errors.append("mpfr: unsupported rounding")
             if type(prec.get("dps")) is not int or prec["dps"] < 1:
                 errors.append("mpfr requires positive integer dps")
@@ -83,6 +89,9 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             prec.get("dps") != 15 or prec.get("rounding", "nearest") != "nearest"
         ):
             errors.append("float64 requires dps=15 and rounding=nearest")
+        if len(errors) == n_errors:
+            valid_precisions.append(prec)
+    precisions = valid_precisions
     series_list = expand_all(config.get("series", []))
 
     # Нормализация exact_sum: переносим из верхнего уровня в params.
@@ -126,6 +135,8 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     accel_tasks: list[dict[str, Any]] = []
     post_tasks: list[dict[str, Any]] = []
 
+    seen_accel = {}
+    seen_post = {}
     for prec in precisions:
         for series in series_list:
             if not _is_valid("series", series):
@@ -175,9 +186,13 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         accel_id += "_round_" + rounding
 
                     # Strip + дефолты.
-                    accel_stripped = _strip(accel, keep_local=True)
+                    accel_stripped = _strip(accel)
                     if "n_max" not in accel_stripped:
                         accel_stripped["n_max"] = DEFAULT_N_MAX
+                    budget = accel_stripped["n_max"]
+                    if type(budget) is not int or budget < 1:
+                        errors.append("n_max must be a positive integer")
+                        continue
                     if not accel_stripped.get("stopping"):
                         # Дефолт — max_iter(n_max), а не max_iter(100).
                         # Иначе N в GUI никогда не работает больше 100.
@@ -221,9 +236,14 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         for k in ("shadow_stop", "online_smoothing", "jump_detection")
                         if accel_stripped.get(k)
                     }
-                    # Stop type, budget and return policy are part of the output identity.
-                    # Retain legacy paths for plans not using the new criterion.
-                    if any(c["type"] == "prefix_guard" for c in accel_stripped["stopping"]):
+                    # Два разных бюджета и критерия остановки не должны
+                    # записывать траектории в одну директорию.
+                    default_stop = [{"type": "max_iter", "params": {"n": DEFAULT_N_MAX}}]
+                    if (
+                        accel_stripped["n_max"] != DEFAULT_N_MAX
+                        or accel_stripped["stopping"] != default_stop
+                        or accel_stripped["stopping_mode"] != DEFAULT_STOPPING_MODE
+                    ):
                         policy.update(
                             {k: accel_stripped[k] for k in ("stopping", "n_max", "stopping_mode")}
                         )
@@ -247,12 +267,19 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         },
                         "task_id": f"{series_id}__{noise_id}__{accel_id}",
                     }
-                    accel_tasks.append(accel_task)
+                    key = accel_task["task_id"]
+                    if key not in seen_accel:
+                        seen_accel[key] = accel_task
+                        accel_tasks.append(accel_task)
+                    elif seen_accel[key] != accel_task:
+                        errors.append(f"ambiguous accelerator output: {key}")
+                        continue
 
                     # --- Постобработки: глобальные + локальные ---
                     merged_pp = _merge(
-                        pp_global,
-                        expand_all(accel.get("postprocess", [])),
+                        [p for p in pp_global if matches(p.get("applies_to"), scope)],
+                        [p for p in expand_all(accel.get("postprocess", []))
+                         if matches(p.get("applies_to"), scope)],
                         "postprocess",
                     )
                     for pp in merged_pp:
@@ -313,6 +340,12 @@ def build_plan(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                             }
                         )
 
+    # Повторный выбор того же фильтра через два одинаковых узла безопасен.
+    for task in post_tasks:
+        key = task["task_id"]
+        if seen_post.setdefault(key, task) != task:
+            errors.append(f"ambiguous postprocess output: {key}")
+    post_tasks = list(seen_post.values())
     accel_tasks.sort(key=lambda t: t["task_id"])
     post_tasks.sort(key=lambda t: t["task_id"])
     return {"accel": accel_tasks, "post": post_tasks, "errors": errors}

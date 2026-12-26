@@ -22,7 +22,7 @@ from typing import Any
 from arbacc.core.context import Context
 from arbacc.core.result import AcceleratedResult
 from arbacc.storage import save_iterations
-from arbacc.storage.manifest import build_manifest
+from arbacc.storage.manifest import build_manifest, file_digest
 
 
 def _write_manifest(path: Path, manifest: dict[str, Any]) -> None:
@@ -103,7 +103,7 @@ def save_accelerated_result(
                 "_task_meta": task_meta,
             }
         )
-    save_iterations(dir_path / "iterations", records)
+    trace = save_iterations(dir_path / "iterations", records)
 
     # --- result.json ---
     result_obj = {
@@ -126,5 +126,10 @@ def save_accelerated_result(
     _write_json(dir_path / "result.json", result_obj)
 
     # --- manifest.json ---
-    _write_manifest(dir_path / "manifest.json", build_manifest(input_payload))
+    manifest = build_manifest(input_payload)
+    manifest["artifacts"] = {
+        trace.name: file_digest(trace),
+        "result.json": file_digest(dir_path / "result.json"),
+    }
+    _write_manifest(dir_path / "manifest.json", manifest)
     return dir_path

@@ -138,6 +138,8 @@ def run_accelerator(
         try:
             need = accelerator.required_input(state)
             if need > n_max:
+                if not records:
+                    raise ValueError(f"insufficient input: need {need}, n_max={n_max}")
                 stopped_by = f"n_max({n_max})"
                 break
             phase = "source"

@@ -27,7 +27,7 @@ from arbacc.core.postprocess import PostprocessorBase
 from arbacc.core.result import AcceleratedResult
 from arbacc.runner.metrics import digits_gained, envelope_was_right
 from arbacc.storage import save_values
-from arbacc.storage.manifest import build_manifest
+from arbacc.storage.manifest import build_manifest, file_digest
 
 
 def _write_json(path: Path, obj: dict[str, Any]) -> None:
@@ -152,6 +152,16 @@ def save_postprocess_results(
         "accel_id": accel_id,
     }
 
+    # Каждый фильтр получает собственный манифест. Общий manifest.json
+    # перезаписывался конкурентными задачами с разными параметрами.
+    def finish(folder, values=None):
+        manifest = build_manifest(input_payload)
+        files = {"summary.json": file_digest(folder / "summary.json")}
+        if values is not None:
+            files[values.name] = file_digest(values)
+        manifest["artifacts"] = files
+        _write_json(folder / "manifest.json", manifest)
+
     # --- Фильтры ---
     for name, data in postprocess_out.items():
         sub = dir_path / "filters" / name
@@ -172,18 +182,17 @@ def save_postprocess_results(
                     "_task_meta": task_meta,
                 }
             )
-        save_values(sub / "values", records)
+        values = save_values(sub / "values", records)
 
         # summary.json
         summary = {k: v for k, v in data.items() if k != "_values_obj"}
         _write_json(sub / "summary.json", summary)
+        finish(sub, values)
 
     # --- Огибающие ---
     for name, data in envelope_out.items():
         sub = dir_path / "envelopes" / name
         sub.mkdir(parents=True, exist_ok=True)
         _write_json(sub / "summary.json", data)
-
-    # --- Общий манифест ---
-    _write_json(dir_path / "manifest.json", build_manifest(input_payload))
+        finish(sub)
     return dir_path

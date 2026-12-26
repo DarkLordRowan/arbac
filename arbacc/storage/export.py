@@ -20,6 +20,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+from arbacc.storage import active_file
 from typing import Any
 
 try:
@@ -207,8 +208,8 @@ def export_iterations(output_root: Path, out_path: Path) -> int:
                 for aid_dir in sorted(nid_dir.iterdir()):
                     if not aid_dir.is_dir():
                         continue
-                    p = aid_dir / "iterations.parquet"
-                    if p.exists():
+                    p = active_file(aid_dir / "iterations")
+                    if p is not None and p.suffix == ".parquet":
                         tables.append(pq.read_table(p))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -253,8 +254,8 @@ def export_values(output_root: Path, out_path: Path) -> int:
                     if not filters_dir.exists():
                         continue
                     for f_sub in sorted(filters_dir.iterdir()):
-                        p = f_sub / "values.parquet"
-                        if p.exists():
+                        p = active_file(f_sub / "values")
+                        if p is not None and p.suffix == ".parquet":
                             tables.append(pq.read_table(p))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

@@ -69,32 +69,10 @@ def task_cache_dir(task: dict) -> Path:
 
 
 def has_cached(task: dict) -> bool:
-    """
-    Проверяет, есть ли готовая задача в кэше.
+    """Проверить версию, параметры и сохранённые данные как в CLI."""
+    from arbacc.runner.skip import should_skip
 
-    Признак готовности: result.json существует и status="ok".
-
-    Принимает:
-        task — задача.
-
-    Возвращает:
-        True, если можно читать из кэша.
-    """
-    ids = task.get("ids", {})
-    sid = ids.get("series_id")
-    nid = ids.get("noise_id")
-    aid = ids.get("accel_id")
-    if not (sid and nid and aid):
-        return False
-
-    path = task_cache_dir(task) / "accel" / sid / nid / aid / "result.json"
-    if not path.exists():
-        return False
-    try:
-        result = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return False
-    return result.get("status") == "ok"
+    return bool(task.get("ids")) and should_skip(task, task_cache_dir(task))
 
 
 def clear_cache() -> int:

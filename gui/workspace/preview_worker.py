@@ -141,16 +141,14 @@ class PreviewWorker(QThread):
                 except Exception:
                     self._log.exception("post EXC: %s", tid)
 
-            # 3. Разрешённые postprocess/envelopes в текущем плане.
-            allowed_pp: set[str] = set()
-            allowed_env: set[str] = set()
+            # Отображать только варианты, принадлежащие текущему родителю.
+            allowed = {}
             for t in self._post_tasks:
-                pp = t.get("postprocess")
-                if pp is not None:
-                    allowed_pp.add(pp["type"])
-                env = t.get("envelope")
-                if env is not None:
-                    allowed_env.add(env["type"])
+                filters, envelopes = allowed.setdefault(t["parent_task_id"], (set(), set()))
+                if t["ids"].get("post_id"):
+                    filters.add(t["ids"]["post_id"])
+                if t["ids"].get("env_id"):
+                    envelopes.add(t["ids"]["env_id"])
 
             # 4. Собираем AccelData из кэша + фильтруем.
             tasks_data = []
@@ -164,6 +162,7 @@ class PreviewWorker(QThread):
                 found = list_accel_tasks(cache_root)
                 if not found:
                     continue
+                allowed_pp, allowed_env = allowed.get(task["task_id"], (set(), set()))
                 data = found[0]
                 data.filters = {k: v for k, v in data.filters.items() if k in allowed_pp}
                 data.envelopes = {k: v for k, v in data.envelopes.items() if k in allowed_env}
@@ -208,27 +207,7 @@ class PreviewWorker(QThread):
 
 
 def has_cached_post_in(cache_root: Path, task: dict) -> bool:
-    """
-    Проверяет, есть ли КОНКРЕТНАЯ post-задача в кэше.
+    """Проверить конкретный вариант фильтра или огибающей."""
+    from arbacc.runner.skip import should_skip_post
 
-    Проверяется путь конкретного фильтра или огибающей, а не
-    общий manifest.json.
-    """
-    ids = task.get("ids", {})
-    sid = ids.get("series_id")
-    nid = ids.get("noise_id")
-    aid = ids.get("accel_id")
-    if not (sid and nid and aid):
-        return False
-
-    base = cache_root / "postprocess" / sid / nid / aid
-
-    pp = task.get("postprocess")
-    if pp is not None:
-        return (base / "filters" / pp["type"] / "summary.json").exists()
-
-    env = task.get("envelope")
-    if env is not None:
-        return (base / "envelopes" / env["type"] / "summary.json").exists()
-
-    return False
+    return bool(task.get("ids")) and should_skip_post(task, cache_root)

@@ -123,8 +123,19 @@ class Terms(Values):
 @pytest.mark.parametrize("name", list_registered("accelerators")["accelerators"])
 def test_every_accelerator_handles_sequences_and_terms_consistently(name, ext_ctx):
     if name == "cnct_prefix":
-        # This method deliberately accepts series terms only, not samples.
-        pytest.skip("CNCT prefix has a specialized nonnegative term contract; tested separately")
+        # CNCT принимает убывающие члены ряда. Для порядка 0 и глубины 3
+        # первая сумма a[0] + 2a[1] + 4a[3] для a[j]=1/(j+1)² равна 7/4.
+        method = get("accelerators", name)({"order": 0, "depth": 3})
+        partials = [mp.fsum(1 / mp.mpf(i)**2 for i in range(1, n+1)) for n in range(1, 5)]
+        with pytest.raises(ValueError, match="nonnegative"):
+            method.step(Values(partials, ext_ctx), AlgoState(), ext_ctx)
+        with pytest.raises(ValueError, match="nonnegative"):
+            method.step(Terms([-v for v in partials], ext_ctx), AlgoState(), ext_ctx)
+        terms = Terms(partials, ext_ctx)
+        step = method.step(terms, AlgoState(), ext_ctx)
+        assert len(terms) == method.required_input(AlgoState()) == 4
+        relative_close(ext_ctx, step.estimate, mp.mpf("1.75"))
+        return
     values = [mp.fsum((-mp.mpf(1)) ** j / (j + 1) for j in range(n + 1)) for n in range(25)]
     sequence, terms = Values(values, ext_ctx), Terms(values, ext_ctx)
     params = {"order": 2}

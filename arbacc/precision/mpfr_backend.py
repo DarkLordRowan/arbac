@@ -80,8 +80,16 @@ class MPFRBackend(PrecisionBackend):
             if isinstance(value, str) and value.strip().lower() in ("nan", "+nan", "-nan"):
                 return g.nan()
             if not isinstance(value, g.mpfr) and hasattr(value, "_mpf_"):
-                from mpmath import mp
-                value = mp.nstr(value, dps + 10)
+                # mpmath хранит знак, целую мантиссу и двоичный показатель.
+                # Десятичная строка с фиксированным запасом теряет младшие
+                # биты у границы округления (например, 1 + 2**-400).
+                sign, mantissa, exponent, length = value._mpf_
+                if length < 0:
+                    from mpmath import mp
+
+                    return g.nan() if mp.isnan(value) else g.inf(-1 if sign else 1)
+                signed = -int(mantissa) if sign else int(mantissa)
+                return g.mul_2exp(g.mpfr(signed), int(exponent))
             return g.mpfr(value)
 
     def to_str(self, value, dps):
@@ -174,7 +182,7 @@ class MPFRBackend(PrecisionBackend):
         result = getattr(work, name)(*xs)
         if not work.isfinite(result) or result.imag:
             raise ValueError(f"{name}: expected a finite real value")
-        return self.number(work.nstr(result.real, dps+16), dps)
+        return self.number(result.real, dps)
 
     def si(self, x, dps):
         """Интегральный синус вещественного x."""

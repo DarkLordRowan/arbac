@@ -35,7 +35,8 @@ from typing import Any
 #: Поля, которые НЕ разворачиваются:
 #:   - applies_to — предикат области действия
 #:   - stopping   — массив критериев остановки (обрабатывается акселератором)
-_NON_EXPANDABLE = frozenset({"applies_to", "stopping"})
+# Локальные фильтры и огибающие разворачивает build_plan после выбора ускорителя.
+_NON_EXPANDABLE = frozenset({"applies_to", "stopping", "postprocess", "envelopes"})
 
 
 def expand_node(node: dict[str, Any]) -> list[dict[str, Any]]:
